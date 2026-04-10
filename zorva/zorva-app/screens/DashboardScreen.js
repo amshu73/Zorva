@@ -10,6 +10,7 @@ import StatCard from "../components/StatCard";
 import InsuranceBadge from "../components/InsuranceBadge";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { api, handleApiError } from "../services/api";
+import { getSessionWorker } from "../services/auth";
 
 const DEFAULT_PLATFORM_TOTALS = {
   swiggy: 0,
@@ -102,6 +103,7 @@ export default function DashboardScreen() {
   const navigation = useNavigation();
   const [state, setState] = useState({ loading: true, error: "", data: createEmptyDashboardData() });
   const [tipVisible, setTipVisible] = useState(true);
+  const [isFemale, setIsFemale] = useState(false);
 
   const openFeature = (screen) => {
     if (["Home", "Income", "Score", "Shield"].includes(screen)) {
@@ -110,6 +112,10 @@ export default function DashboardScreen() {
     }
     navigation.navigate("More", { screen });
   };
+
+  React.useEffect(() => {
+    getSessionWorker().then((w) => setIsFemale(w?.gender === "female"));
+  }, []);
 
   useFocusEffect(useCallback(() => {
     const load = async () => {
@@ -285,6 +291,7 @@ export default function DashboardScreen() {
           <Text style={{ color: COLORS.gray, marginTop: 10, lineHeight: 20 }}>Loans, claims, safer routes, appeals, and schemes with voice support.</Text>
         </Pressable>
 
+        {isFemale && (
         <Pressable
           onPress={() => openFeature("Women Mode")}
           style={{
@@ -300,6 +307,7 @@ export default function DashboardScreen() {
           <Text style={{ color: COLORS.white, fontSize: 20, fontWeight: "800", marginTop: 10 }}>Women-first protection designed for late shifts.</Text>
           <Text style={{ color: COLORS.gray, marginTop: 10, lineHeight: 20 }}>Guardian pulse, safer stops, stealth phrase, and verified responder priority.</Text>
         </Pressable>
+        )}
       </View>
 
       <View style={{ backgroundColor: COLORS.card, borderRadius: 24, padding: 18, marginTop: 20 }}>
