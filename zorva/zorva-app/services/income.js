@@ -38,3 +38,36 @@ export const getSampleBankTransactions = () => {
     { description: "DUNZO WORKER", type: "credit", amount: 112.50, date: "2026-04-06" },
   ];
 };
+
+// ── Scraping ──────────────────────────────────────────────────────────────────
+
+/**
+ * Parse a raw HTML string from a gig platform earnings page.
+ * @param {string} htmlContent  Raw HTML of the earnings screen
+ * @param {string|null} platform  Override platform detection (optional)
+ * @param {boolean} save  If true, saves today's daily earnings as an IncomeRecord
+ */
+export const scrapeIncomeFromHtml = async (htmlContent, platform = null, save = false) => {
+  const response = await api.post("/income/scrape", {
+    html_content: htmlContent,
+    platform,
+    save,
+  });
+  return response.data;
+};
+
+/**
+ * Scrape one of the built-in mock earnings screens by platform name.
+ * @param {string} platform  e.g. "swiggy", "uber", "blinkit"
+ * @param {boolean} save  If true, saves today's daily earnings as an IncomeRecord
+ */
+export const scrapeMockIncome = async (platform, save = false) => {
+  const response = await api.post("/income/scrape-mock", { platform, save });
+  return response.data;
+};
+
+/** Returns the list of platforms that have mock screens on the backend. */
+export const fetchScrapablePlatforms = async () => {
+  const response = await api.get("/income/scrape/platforms");
+  return response.data;
+};

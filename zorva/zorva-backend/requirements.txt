@@ -22,3 +22,4 @@ python-dotenv==1.0.0
 httpx==0.26.0
 aiosqlite==0.20.0
 email-validator==2.1.0.post1
+beautifulsoup4==4.12.3

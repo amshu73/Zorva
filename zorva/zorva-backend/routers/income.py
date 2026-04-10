@@ -1,16 +1,17 @@
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
 from models import IncomeRecord, Worker
-from schemas import APIResponse, BankStatementUpload, IncomeEntryCreate
+from schemas import APIResponse, BankStatementUpload, IncomeEntryCreate, MockScrapeRequest, ScrapeRequest
 from services.analytics import income_summary_data, recompute_gigscore_for_worker
 from services.common import success_response
 from services.dependencies import get_current_worker
+from services.scraper import SUPPORTED_PLATFORMS, parse_earnings_html, scrape_mock_platform
 
 
 router = APIRouter(tags=["income"])
@@ -124,3 +125,87 @@ async def history(
         for record in records
     ]
     return success_response({"page": page, "limit": limit, "items": items}, "Income history fetched")
+
+
+@router.post("/scrape", response_model=APIResponse)
+async def scrape_income(
+    payload: ScrapeRequest,
+    current_worker: Worker = Depends(get_current_worker),
+    db: AsyncSession = Depends(get_db),
+):
+    """Parse raw HTML from a gig platform earnings page and optionally save today's earnings."""
+    if len(payload.html_content) > 2_000_000:  # 2 MB guard
+        raise HTTPException(status_code=413, detail="HTML content too large (max 2 MB)")
+
+    result = parse_earnings_html(payload.html_content, platform_override=payload.platform)
+
+    saved_record_id = None
+    if payload.save and result["earnings"]["daily"] > 0:
+        platform = result["platform"]
+        daily_amount = result["earnings"]["daily"]
+        record = IncomeRecord(
+            worker_id=current_worker.id,
+            platform=platform,
+            amount=daily_amount,
+            date=date.today(),
+            hours_worked=max(1.0, round(daily_amount / 180, 2)),
+            notes=f"Imported via earnings screen scrape (partner: {result['partner_id'] or 'unknown'})",
+        )
+        db.add(record)
+        await db.commit()
+        await db.refresh(record)
+        await recompute_gigscore_for_worker(db, current_worker)
+        saved_record_id = str(record.id)
+
+    return success_response(
+        {**result, "saved_record_id": saved_record_id},
+        "Earnings screen parsed successfully",
+    )
+
+
+@router.post("/scrape-mock", response_model=APIResponse)
+async def scrape_mock(
+    payload: MockScrapeRequest,
+    current_worker: Worker = Depends(get_current_worker),
+    db: AsyncSession = Depends(get_db),
+):
+    """Parse the demo mock earnings screen for a platform and optionally save today's earnings."""
+    platform = payload.platform.lower().strip()
+    if platform not in SUPPORTED_PLATFORMS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported platform '{platform}'. Supported: {SUPPORTED_PLATFORMS}",
+        )
+
+    try:
+        result = scrape_mock_platform(platform)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    saved_record_id = None
+    if payload.save and result["earnings"]["daily"] > 0:
+        daily_amount = result["earnings"]["daily"]
+        record = IncomeRecord(
+            worker_id=current_worker.id,
+            platform=platform,
+            amount=daily_amount,
+            date=date.today(),
+            hours_worked=max(1.0, round(daily_amount / 180, 2)),
+            notes=f"Imported via mock screen scrape ({result['partner_id'] or platform})",
+        )
+        db.add(record)
+        await db.commit()
+        await db.refresh(record)
+        await recompute_gigscore_for_worker(db, current_worker)
+        saved_record_id = str(record.id)
+
+    return success_response(
+        {**result, "saved_record_id": saved_record_id},
+        f"Mock earnings screen for '{platform}' scraped successfully",
+    )
+
+
+@router.get("/scrape/platforms", response_model=APIResponse)
+async def list_scrapable_platforms():
+    """Return the list of platforms that have mock earnings screens available."""
+    return success_response({"platforms": SUPPORTED_PLATFORMS}, "Supported platforms")

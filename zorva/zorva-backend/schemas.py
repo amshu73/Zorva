@@ -71,6 +71,17 @@ class BankStatementUpload(BaseModel):
     transactions: list[BankTransaction]
 
 
+class ScrapeRequest(BaseModel):
+    html_content: str
+    platform: str | None = None  # override auto-detection
+    save: bool = False            # save daily earning as an IncomeRecord
+
+
+class MockScrapeRequest(BaseModel):
+    platform: str                 # e.g. "swiggy", "uber", "blinkit"
+    save: bool = False
+
+
 class InsuranceActivateRequest(BaseModel):
     plan: str
 

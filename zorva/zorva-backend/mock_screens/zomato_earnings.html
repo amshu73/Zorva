@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Zomato – Delivery Partner Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f8f8f8; color: #3d4152; font-family: "ProximaNova", "Nunito Sans", Arial, sans-serif; }
+
+    /* ── Sidebar Layout ── */
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: 220px; background: #cb202d; display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .sidebar-logo .logo-text { font-size: 28px; font-weight: 900; color: #fff; letter-spacing: -1px; }
+    .sidebar-logo .logo-subtitle { font-size: 11px; color: rgba(255,255,255,0.7); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+    .sidebar-partner { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .partner-avatar { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #cb202d; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+    .partner-name { font-size: 14px; font-weight: 700; color: #fff; }
+    .partner-status-pill { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.2); border-radius: 10px; padding: 4px 10px; font-size: 11px; color: #fff; margin-top: 6px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
+    .sidebar-nav { flex: 1; padding: 12px 0; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; color: rgba(255,255,255,0.75); font-size: 14px; cursor: pointer; border-left: 3px solid transparent; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); }
+    .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; border-left-color: #fff; font-weight: 600; }
+    .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.15); font-size: 12px; color: rgba(255,255,255,0.5); }
+
+    /* Main Area */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: auto; }
+    .topbar { background: #fff; border-bottom: 1px solid #e9e9eb; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+    .topbar h1 { font-size: 20px; font-weight: 800; }
+    .topbar .date-badge { font-size: 13px; color: #93959f; background: #f8f8f8; padding: 6px 14px; border-radius: 6px; border: 1px solid #e9e9eb; }
+
+    .content { padding: 24px 28px; }
+
+    /* ── Summary Strip ── */
+    .summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .ss-card { background: #fff; border-radius: 10px; padding: 20px; border: 1px solid #e9e9eb; position: relative; overflow: hidden; }
+    .ss-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: #cb202d; }
+    .ss-card .ss-label { font-size: 11px; color: #93959f; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+    .ss-card .ss-value { font-size: 28px; font-weight: 800; color: #3d4152; }
+    .ss-card .ss-value .rupee { font-size: 16px; font-weight: 500; }
+    .ss-card .ss-change { font-size: 12px; margin-top: 6px; }
+    .ss-card .ss-change.up { color: #48c479; }
+    .ss-card .ss-change.down { color: #e74c3c; }
+    .ss-card .ss-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 32px; opacity: 0.12; }
+
+    /* ── Two Column Layout ── */
+    .two-col { display: grid; grid-template-columns: 1fr 360px; gap: 20px; }
+
+    /* ── Table Card ── */
+    .table-card { background: #fff; border-radius: 10px; border: 1px solid #e9e9eb; overflow: hidden; }
+    .card-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f0f0; }
+    .card-header h3 { font-size: 15px; font-weight: 700; }
+    .card-header .filter-pills { display: flex; gap: 8px; }
+    .filter-pill { font-size: 12px; padding: 4px 12px; border-radius: 16px; border: 1px solid #e9e9eb; cursor: pointer; }
+    .filter-pill.active { background: #cb202d; color: #fff; border-color: #cb202d; }
+
+    table.delivery-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.delivery-table th { padding: 10px 16px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #93959f; background: #fafafa; border-bottom: 1px solid #e9e9eb; font-weight: 600; }
+    table.delivery-table td { padding: 14px 16px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+    table.delivery-table tr:last-child td { border-bottom: none; }
+    .restaurant-cell { display: flex; align-items: center; gap: 10px; }
+    .restaurant-logo { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: #fff3f2; }
+    .restaurant-name { font-weight: 600; font-size: 13px; }
+    .restaurant-area { font-size: 11px; color: #93959f; margin-top: 2px; }
+    .delivery-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; }
+    .delivery-status.delivered { background: #e8f9ef; color: #48c479; }
+    .delivery-status.missed { background: #fde8e8; color: #cb202d; }
+    .order-amount { font-weight: 700; color: #3d4152; }
+    .order-tip { font-size: 11px; color: #48c479; margin-top: 2px; }
+
+    /* ── Right Panel ── */
+    .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Payout Card */
+    .payout-card { background: #fff; border-radius: 10px; border: 1px solid #e9e9eb; overflow: hidden; }
+    .payout-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .payout-item:last-child { border-bottom: none; }
+    .payout-left .pt-title { font-weight: 600; }
+    .payout-left .pt-date { font-size: 11px; color: #93959f; margin-top: 2px; }
+    .payout-left .pt-method { font-size: 11px; color: #93959f; }
+    .payout-right .pt-amount { font-weight: 700; font-size: 15px; }
+    .payout-right .pt-amount.credit { color: #48c479; }
+    .payout-right .pt-amount.debit { color: #cb202d; }
+    .payout-right .pt-status { font-size: 11px; margin-top: 2px; text-align: right; }
+
+    /* Stats Panel */
+    .stats-panel { background: #fff; border-radius: 10px; border: 1px solid #e9e9eb; padding: 18px; }
+    .stats-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+    .stat-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted #f0f0f0; font-size: 13px; }
+    .stat-item:last-child { border-bottom: none; }
+    .stat-item .si-label { color: #93959f; }
+    .stat-item .si-val { font-weight: 700; }
+
+    /* Target Card */
+    .target-card { background: linear-gradient(135deg, #cb202d, #a01825); color: #fff; border-radius: 10px; padding: 18px; }
+    .target-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+    .target-progress { margin-bottom: 10px; }
+    .target-progress .tp-label { font-size: 12px; opacity: 0.8; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .progress-bar { height: 8px; background: rgba(255,255,255,0.25); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 8px; border-radius: 4px; background: #fff; }
+    .target-card .tc-bonus { font-size: 13px; opacity: 0.85; margin-top: 10px; }
+    .target-card .tc-bonus strong { color: #fff; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">zomato</div>
+      <div class="logo-subtitle">Partner Portal</div>
+    </div>
+    <div class="sidebar-partner">
+      <div class="partner-avatar">MK</div>
+      <div class="partner-name" id="partner-name">Manoj Kumar</div>
+      <div class="partner-status-pill"><div class="status-dot"></div> Online</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-item active"><span class="nav-icon">💰</span> Earnings</div>
+      <div class="nav-item"><span class="nav-icon">🛵</span> Deliveries</div>
+      <div class="nav-item"><span class="nav-icon">📊</span> Performance</div>
+      <div class="nav-item"><span class="nav-icon">🎁</span> Rewards</div>
+      <div class="nav-item"><span class="nav-icon">👤</span> Profile</div>
+    </nav>
+    <div class="sidebar-footer">Zomato Partner v4.2 · <span id="partner-id">ZMT-DL-938420</span></div>
+  </div>
+
+  <!-- Main Area -->
+  <div class="main-area">
+    <div class="topbar">
+      <h1>Earnings Overview</h1>
+      <div class="date-badge">📅 April 10, 2026</div>
+    </div>
+
+    <div class="content">
+
+      <!-- Summary Strip -->
+      <div class="summary-strip">
+        <div class="ss-card">
+          <div class="ss-label">Today</div>
+          <div class="ss-value"><span class="rupee">₹</span><span class="earnings-daily" id="earnings-today" data-amount="1485">1,485</span></div>
+          <div class="ss-change up">↑ +₹210 vs yesterday</div>
+          <div class="ss-icon">📅</div>
+        </div>
+        <div class="ss-card">
+          <div class="ss-label">This Week</div>
+          <div class="ss-value"><span class="rupee">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="6240">6,240</span></div>
+          <div class="ss-change up">↑ +9% vs last week</div>
+          <div class="ss-icon">📆</div>
+        </div>
+        <div class="ss-card">
+          <div class="ss-label">This Month</div>
+          <div class="ss-value"><span class="rupee">₹</span><span class="earnings-monthly" id="earnings-monthly" data-amount="21800">21,800</span></div>
+          <div class="ss-change down">↓ -₹400 vs last month</div>
+          <div class="ss-icon">🗓️</div>
+        </div>
+        <div class="ss-card">
+          <div class="ss-label">All Time</div>
+          <div class="ss-value"><span class="rupee">₹</span><span class="earnings-total" id="earnings-total" data-amount="218500">2,18,500</span></div>
+          <div class="ss-change up">Since Jan 2023</div>
+          <div class="ss-icon">🏆</div>
+        </div>
+      </div>
+
+      <!-- Two Column -->
+      <div class="two-col">
+
+        <!-- Delivery Table -->
+        <div class="table-card">
+          <div class="card-header">
+            <h3>Delivery History</h3>
+            <div class="filter-pills">
+              <span class="filter-pill active">Today</span>
+              <span class="filter-pill">This Week</span>
+              <span class="filter-pill">This Month</span>
+            </div>
+          </div>
+          <table class="delivery-table" id="delivery-table">
+            <thead>
+              <tr>
+                <th>Restaurant</th>
+                <th>Time</th>
+                <th>Km</th>
+                <th>Status</th>
+                <th>Earnings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-order-id="ZMT-9341208">
+                <td>
+                  <div class="restaurant-cell">
+                    <div class="restaurant-logo">🍔</div>
+                    <div>
+                      <div class="restaurant-name">Burger King</div>
+                      <div class="restaurant-area">Connaught Place</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="txn-date">9:12 PM</td>
+                <td>4.1 km</td>
+                <td><span class="delivery-status delivered">✔ Delivered</span></td>
+                <td>
+                  <div class="order-amount txn-value" data-amount="115">₹ 115</div>
+                  <div class="order-tip">+₹ 25 tip</div>
+                </td>
+              </tr>
+              <tr data-order-id="ZMT-9340774">
+                <td>
+                  <div class="restaurant-cell">
+                    <div class="restaurant-logo">🍕</div>
+                    <div>
+                      <div class="restaurant-name">Pizza Hut</div>
+                      <div class="restaurant-area">Karol Bagh</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="txn-date">7:38 PM</td>
+                <td>3.0 km</td>
+                <td><span class="delivery-status delivered">✔ Delivered</span></td>
+                <td><div class="order-amount txn-value" data-amount="88">₹ 88</div></td>
+              </tr>
+              <tr data-order-id="ZMT-9340210">
+                <td>
+                  <div class="restaurant-cell">
+                    <div class="restaurant-logo">🍛</div>
+                    <div>
+                      <div class="restaurant-name">Moti Mahal</div>
+                      <div class="restaurant-area">Daryaganj</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="txn-date">1:15 PM</td>
+                <td>6.3 km</td>
+                <td><span class="delivery-status delivered">✔ Delivered</span></td>
+                <td>
+                  <div class="order-amount txn-value" data-amount="152">₹ 152</div>
+                  <div class="order-tip">Long dist. bonus</div>
+                </td>
+              </tr>
+              <tr data-order-id="ZMT-9339804">
+                <td>
+                  <div class="restaurant-cell">
+                    <div class="restaurant-logo">🥗</div>
+                    <div>
+                      <div class="restaurant-name">Cafe Delhi Heights</div>
+                      <div class="restaurant-area">Rajouri Garden</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="txn-date">11:50 AM</td>
+                <td>2.2 km</td>
+                <td><span class="delivery-status missed">✘ Missed</span></td>
+                <td><div class="order-amount txn-value" data-amount="0">₹ 0</div></td>
+              </tr>
+              <tr data-order-id="ZMT-9339401">
+                <td>
+                  <div class="restaurant-cell">
+                    <div class="restaurant-logo">🍜</div>
+                    <div>
+                      <div class="restaurant-name">Haldiram's</div>
+                      <div class="restaurant-area">Lajpat Nagar</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="txn-date">10:08 AM</td>
+                <td>3.7 km</td>
+                <td><span class="delivery-status delivered">✔ Delivered</span></td>
+                <td><div class="order-amount txn-value" data-amount="95">₹ 95</div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-panel">
+
+          <!-- Payout Card -->
+          <div class="payout-card">
+            <div class="card-header"><h3>Payout History</h3><a href="#" style="font-size:13px;color:#cb202d;text-decoration:none;">View All</a></div>
+            <div id="payout-list">
+              <div class="payout-item" data-payout-id="PAY-20260407">
+                <div class="payout-left">
+                  <div class="pt-title">Weekly Credit</div>
+                  <div class="pt-date txn-date">Apr 07, 2026</div>
+                  <div class="pt-method">Via UPI · HDFC Bank</div>
+                </div>
+                <div class="payout-right">
+                  <div class="pt-amount credit txn-value" data-amount="6240">+₹ 6,240</div>
+                  <div class="pt-status" style="color:#48c479">Credited</div>
+                </div>
+              </div>
+              <div class="payout-item" data-payout-id="PAY-20260331">
+                <div class="payout-left">
+                  <div class="pt-title">Weekly Credit</div>
+                  <div class="pt-date txn-date">Mar 31, 2026</div>
+                  <div class="pt-method">Via UPI · HDFC Bank</div>
+                </div>
+                <div class="payout-right">
+                  <div class="pt-amount credit txn-value" data-amount="5720">+₹ 5,720</div>
+                  <div class="pt-status" style="color:#48c479">Credited</div>
+                </div>
+              </div>
+              <div class="payout-item" data-payout-id="BONUS-20260328">
+                <div class="payout-left">
+                  <div class="pt-title">Weekend Surge Bonus</div>
+                  <div class="pt-date txn-date">Mar 28, 2026</div>
+                  <div class="pt-method">Direct Credit</div>
+                </div>
+                <div class="payout-right">
+                  <div class="pt-amount credit txn-value" data-amount="800">+₹ 800</div>
+                  <div class="pt-status" style="color:#48c479">Credited</div>
+                </div>
+              </div>
+              <div class="payout-item" data-payout-id="DED-20260325">
+                <div class="payout-left">
+                  <div class="pt-title">Order Cancellation Penalty</div>
+                  <div class="pt-date txn-date">Mar 25, 2026</div>
+                  <div class="pt-method">Auto-deduction</div>
+                </div>
+                <div class="payout-right">
+                  <div class="pt-amount debit txn-value" data-amount="-150">-₹ 150</div>
+                  <div class="pt-status" style="color:#cb202d">Deducted</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weekly Stats -->
+          <div class="stats-panel">
+            <h3>This Week's Stats</h3>
+            <div class="stat-item"><span class="si-label">Total Deliveries</span><span class="si-val" id="total-deliveries">68</span></div>
+            <div class="stat-item"><span class="si-label">Online Hours</span><span class="si-val" id="online-hours">42 hrs</span></div>
+            <div class="stat-item"><span class="si-label">Avg per Delivery</span><span class="si-val" id="avg-delivery">₹ 91.76</span></div>
+            <div class="stat-item"><span class="si-label">Total Tips</span><span class="si-val" id="tips-earned">₹ 380</span></div>
+            <div class="stat-item"><span class="si-label">Surge Bonus</span><span class="si-val" id="surge-bonus">₹ 620</span></div>
+            <div class="stat-item"><span class="si-label">Acceptance Rate</span><span class="si-val" id="acceptance-rate">90%</span></div>
+          </div>
+
+          <!-- Target Card -->
+          <div class="target-card">
+            <h3>🎯 Weekly Target</h3>
+            <div class="target-progress">
+              <div class="tp-label">
+                <span>Deliveries: 68 / 80</span>
+                <span>85%</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div>
+            </div>
+            <div class="target-progress">
+              <div class="tp-label">
+                <span>Earnings: ₹6,240 / ₹7,000</span>
+                <span>89%</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:89%"></div></div>
+            </div>
+            <div class="tc-bonus">Complete target → Earn <strong>₹ 500 bonus</strong></div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
