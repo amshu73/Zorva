@@ -38,6 +38,7 @@ async def register(payload: WorkerRegister, db: AsyncSession = Depends(get_db)):
         email=normalized_email,
         password_hash=hash_password(payload.password),
         platforms=payload.platforms,
+        gender=payload.gender,
     )
     db.add(worker)
     await db.commit()

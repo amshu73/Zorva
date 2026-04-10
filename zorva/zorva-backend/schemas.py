@@ -17,6 +17,7 @@ class WorkerRegister(BaseModel):
     email: EmailStr
     password: str
     platforms: list[str]
+    gender: str | None = None
 
 
 class WorkerLogin(BaseModel):
@@ -48,6 +49,7 @@ class WorkerPublic(BaseModel):
     email: EmailStr
     platforms: list[str]
     fcm_token: str | None = None
+    gender: str | None = None
     created_at: datetime
     is_active: bool
 
