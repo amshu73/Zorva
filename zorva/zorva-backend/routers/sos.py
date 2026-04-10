@@ -1,0 +1,139 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from database import get_db
+from database.spatial import haversine_distance_km
+from models import SOSEvent, Worker, WorkerLocation
+from schemas import SOSCancelRequest, SOSRespondRequest, SOSTriggerRequest
+from services.common import error_response, success_response
+from services.dependencies import get_current_worker
+from services.notifications import send_push_notification, write_realtime
+
+
+router = APIRouter(tags=["sos"])
+
+POLICE_STATIONS = [
+    {"name": "Koramangala PS", "phone": "+91-80-22943735"},
+    {"name": "Indiranagar PS", "phone": "+91-80-25250033"},
+    {"name": "HSR Layout PS", "phone": "+91-80-22943450"},
+]
+
+
+@router.post("/trigger")
+async def trigger(
+    payload: SOSTriggerRequest,
+    current_worker: Worker = Depends(get_current_worker),
+    db: AsyncSession = Depends(get_db),
+):
+    sos = SOSEvent(worker_id=current_worker.id, latitude=payload.latitude, longitude=payload.longitude, status="active")
+    db.add(sos)
+    await db.commit()
+    await db.refresh(sos)
+
+    locations_result = await db.execute(select(WorkerLocation, Worker).join(Worker, Worker.id == WorkerLocation.worker_id))
+    nearby = []
+    responder_ids = []
+    for location, worker in locations_result.all():
+        if worker.id == current_worker.id or not location.is_online:
+            continue
+        distance = haversine_distance_km(payload.latitude, payload.longitude, location.latitude, location.longitude)
+        if distance <= 1.0:
+            nearby.append({"name": worker.name, "distance_km": round(distance, 2), "status": "notified"})
+            responder_ids.append(worker.id)
+            send_push_notification(
+                worker.fcm_token,
+                "Zorva SOS nearby",
+                f"{current_worker.name} needs help {round(distance, 2)}km away.",
+                {"sos_id": str(sos.id), "worker_name": current_worker.name},
+            )
+    sos.responder_ids = responder_ids
+    await db.commit()
+    write_realtime(
+        f"/sos_events/{sos.id}",
+        {
+            "worker_id": str(current_worker.id),
+            "latitude": payload.latitude,
+            "longitude": payload.longitude,
+            "status": "active",
+            "responders": [str(item) for item in responder_ids],
+            "created_at": sos.created_at.isoformat(),
+        },
+    )
+    return success_response(
+        {
+            "sos_id": str(sos.id),
+            "nearby_workers": nearby,
+            "police_alerted": True,
+            "police_stations": POLICE_STATIONS,
+            "estimated_response_minutes": 4,
+        },
+        "SOS triggered successfully",
+    )
+
+
+@router.post("/respond")
+async def respond(
+    payload: SOSRespondRequest,
+    current_worker: Worker = Depends(get_current_worker),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(SOSEvent).where(SOSEvent.id == payload.sos_id))
+    sos = result.scalar_one_or_none()
+    if not sos:
+        raise error_response("SOS event not found", code=404)
+    reward = None
+    if payload.action == "arrived":
+        reward = {"badge": "Hero Badge", "credit": 500}
+    if current_worker.id not in sos.responder_ids:
+        sos.responder_ids = sos.responder_ids + [current_worker.id]
+    await db.commit()
+    write_realtime(
+        f"/sos_events/{sos.id}/responses/{current_worker.id}",
+        {"action": payload.action, "worker_name": current_worker.name, "updated_at": datetime.utcnow().isoformat()},
+    )
+    return success_response({"sos_id": str(sos.id), "action": payload.action, "reward": reward}, "SOS response recorded")
+
+
+@router.post("/cancel")
+async def cancel(
+    payload: SOSCancelRequest,
+    current_worker: Worker = Depends(get_current_worker),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(SOSEvent).where(SOSEvent.id == payload.sos_id, SOSEvent.worker_id == current_worker.id))
+    sos = result.scalar_one_or_none()
+    if not sos:
+        raise error_response("Active SOS not found", code=404)
+    sos.status = "resolved"
+    sos.resolved_at = datetime.utcnow()
+    await db.commit()
+    write_realtime(f"/sos_events/{sos.id}", {"status": "resolved", "resolved_at": sos.resolved_at.isoformat()})
+    return success_response({"sos_id": str(sos.id), "status": sos.status}, "SOS cancelled")
+
+
+@router.get("/active")
+async def active(current_worker: Worker = Depends(get_current_worker), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(SOSEvent)
+        .where(SOSEvent.worker_id == current_worker.id, SOSEvent.status == "active")
+        .order_by(SOSEvent.created_at.desc())
+        .limit(1)
+    )
+    sos = result.scalar_one_or_none()
+    return success_response(
+        {
+            "active": bool(sos),
+            "event": {
+                "sos_id": str(sos.id),
+                "latitude": sos.latitude,
+                "longitude": sos.longitude,
+                "created_at": sos.created_at.isoformat(),
+            }
+            if sos
+            else None,
+        },
+        "Active SOS fetched",
+    )

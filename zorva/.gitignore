@@ -1,0 +1,86 @@
+# Environment variables (contains secrets)
+.env
+.env.local
+.env.*.local
+
+# Node modules
+node_modules/
+npm-debug.log
+yarn-error.log
+.yarn/cache/
+.yarn/install-state.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+.venv/
+.venv-demo/
+.venv-run/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Expo
+.expo/
+.expo-shared/
+
+# Database
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Firebase credentials (sensitive)
+firebase_credentials.json
+firebase/firebase_credentials.json
+
+# Logs
+*.log
+uvicorn.err.log
+uvicorn.out.log
+backend.err.log
+backend.out.log
+
+# Build outputs
+dist/
+build/
+.next/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Temporary files
+.tmp/
+temp/

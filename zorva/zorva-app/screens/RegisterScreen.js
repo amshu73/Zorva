@@ -1,0 +1,161 @@
+import React, { useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { COLORS, PLATFORMS } from "../config";
+import LoadingSpinner from "../components/LoadingSpinner";
+import { handleApiError } from "../services/api";
+import { hydrateWorkerSession, registerWorker, saveSession } from "../services/auth";
+
+export default function RegisterScreen({ navigation, onSignedIn }) {
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    password: "",
+    platforms: ["swiggy"],
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Real-time validation
+  const nameValid = form.name.trim().length >= 3;
+  const phoneValid = form.phone.length >= 10;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
+  const passwordValid = form.password.length >= 6;
+  const platformValid = form.platforms.length > 0;
+  const formValid = nameValid && phoneValid && emailValid && passwordValid && platformValid;
+
+  const togglePlatform = (key) => {
+    setForm((prev) => ({
+      ...prev,
+      platforms: prev.platforms.includes(key) ? prev.platforms.filter((item) => item !== key) : [...prev.platforms, key],
+    }));
+  };
+
+  const onRegister = async () => {
+    if (!formValid || loading) {
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const result = await registerWorker(form);
+      const sessionWorker = await hydrateWorkerSession(result.data.token, {
+        worker_id: result.data.worker_id,
+        name: result.data.name || form.name,
+        phone: form.phone,
+        email: form.email,
+        gigscore: 0,
+        platforms: form.platforms,
+      });
+      await saveSession(result.data.token, sessionWorker);
+      await onSignedIn?.();
+      return;
+    } catch (err) {
+      setError(handleApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: COLORS.bg }} contentContainerStyle={{ padding: 24, paddingTop: 80 }}>
+      <Text style={{ color: COLORS.white, fontSize: 28, fontWeight: "700" }}>Create your Zorva account</Text>
+      
+      <View style={{ marginTop: 18 }}>
+        <TextInput 
+          placeholder="Name" 
+          placeholderTextColor={COLORS.gray} 
+          value={form.name} 
+          onChangeText={(value) => setForm({ ...form, name: value })} 
+          style={[inputStyle, { borderColor: nameValid ? "rgba(0,212,168,0.4)" : COLORS.card2 }]} 
+        />
+        {nameValid && form.name.trim() ? <Text style={{ color: COLORS.teal, fontSize: 12, marginTop: 4 }}>✓ Name valid</Text> : null}
+      </View>
+      
+      <View style={{ marginTop: 18 }}>
+        <TextInput 
+          placeholder="Phone" 
+          placeholderTextColor={COLORS.gray} 
+          value={form.phone} 
+          onChangeText={(value) => setForm({ ...form, phone: value })} 
+          style={[inputStyle, { borderColor: phoneValid ? "rgba(0,212,168,0.4)" : COLORS.card2 }]} 
+          keyboardType="phone-pad" 
+        />
+        {phoneValid ? <Text style={{ color: COLORS.teal, fontSize: 12, marginTop: 4 }}>✓ Phone valid</Text> : null}
+      </View>
+      
+      <View style={{ marginTop: 18 }}>
+        <TextInput 
+          placeholder="Email" 
+          placeholderTextColor={COLORS.gray} 
+          value={form.email} 
+          onChangeText={(value) => setForm({ ...form, email: value })} 
+          style={[inputStyle, { borderColor: emailValid ? "rgba(0,212,168,0.4)" : COLORS.card2 }]} 
+          autoCapitalize="none" 
+          keyboardType="email-address"
+        />
+        {emailValid && form.email ? <Text style={{ color: COLORS.teal, fontSize: 12, marginTop: 4 }}>✓ Email valid</Text> : null}
+      </View>
+      
+      <View style={{ marginTop: 18 }}>
+        <TextInput 
+          placeholder="Password (min 6 chars)" 
+          placeholderTextColor={COLORS.gray} 
+          value={form.password} 
+          onChangeText={(value) => setForm({ ...form, password: value })} 
+          style={[inputStyle, { borderColor: passwordValid ? "rgba(0,212,168,0.4)" : COLORS.card2 }]} 
+          secureTextEntry 
+        />
+        {passwordValid ? <Text style={{ color: COLORS.teal, fontSize: 12, marginTop: 4 }}>✓ Password strong</Text> : null}
+      </View>
+      
+      <Text style={{ color: COLORS.gray, marginTop: 20, marginBottom: 12 }}>Platforms (select at least one)</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        {Object.entries(PLATFORMS).map(([key, platform]) => {
+          const selected = form.platforms.includes(key);
+          return (
+            <Pressable key={key} onPress={() => togglePlatform(key)} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: selected ? COLORS.teal : COLORS.card2, backgroundColor: COLORS.card, marginRight: 10, marginBottom: 10 }}>
+              <Text style={{ color: selected ? COLORS.teal : COLORS.white }}>{platform.label} {selected ? "✓" : ""}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      
+      {error ? <Text style={{ color: COLORS.red, marginTop: 14 }}>{error}</Text> : null}
+      {loading ? (
+        <LoadingSpinner label="Creating your account..." /> 
+      ) : (
+        <Pressable 
+          onPress={onRegister} 
+          disabled={!formValid || loading}
+          style={[buttonStyle, { marginTop: 24, opacity: formValid ? 1 : 0.5 }]}
+        >
+          <Text style={{ color: COLORS.bg, fontWeight: "800" }}>Create Account</Text>
+        </Pressable>
+      )}
+      
+      <Pressable onPress={() => navigation.navigate("Login")} style={{ marginTop: 16, marginBottom: 40 }}>
+        <Text style={{ color: COLORS.gray, textAlign: "center" }}>Already have an account? <Text style={{ color: COLORS.teal }}>Login</Text></Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const inputStyle = {
+  backgroundColor: COLORS.card,
+  borderRadius: 16,
+  paddingHorizontal: 16,
+  paddingVertical: 16,
+  color: COLORS.white,
+  marginTop: 16,
+  borderWidth: 1,
+  borderColor: COLORS.card2,
+};
+
+const buttonStyle = {
+  backgroundColor: COLORS.teal,
+  borderRadius: 18,
+  paddingVertical: 16,
+  alignItems: "center",
+  marginTop: 24,
+};
