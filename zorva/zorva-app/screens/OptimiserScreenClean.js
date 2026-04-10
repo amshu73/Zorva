@@ -25,8 +25,12 @@ export default function OptimiserScreenClean() {
   const [goalModal, setGoalModal] = useState(false);
   const [goal, setGoal] = useState("4500");
   const [goalLoading, setGoalLoading] = useState(false);
+  const [savedGoal, setSavedGoal] = useState(null);
 
   useEffect(() => {
+    // Load saved goal from storage
+    AsyncStorage.getItem("zorva_goal").then(g => g && setSavedGoal(g));
+    
     api.get("/optimiser/recommendations").then((response) => {
       const incoming = response.data.data || {};
       const data = incoming.personalized
@@ -47,21 +51,14 @@ export default function OptimiserScreenClean() {
     setGoalLoading(true);
     try {
       await AsyncStorage.setItem("zorva_goal", goal);
-      Alert.alert("Goal Set", `Your earning goal of ${formatCurrency(goal)} has been saved on this device.`);
+      setSavedGoal(goal);
+      Alert.alert("Goal Set", `Your earning goal of ${formatCurrency(goal)} has been saved.`);
       setGoalModal(false);
-      setGoal("4500");
     } catch (error) {
       Alert.alert("Error", handleApiError(error));
     } finally {
       setGoalLoading(false);
     }
-  };
-
-  const handleZoneAlert = (zone) => {
-    Alert.alert(`Enable ${zone} notifications?`, `Get real-time alerts when surge pricing is active in ${zone}.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Enable", onPress: () => Alert.alert("Alerts enabled", `You will get notifications for ${zone}.`) },
-    ]);
   };
 
   if (state.loading) {
@@ -103,15 +100,13 @@ export default function OptimiserScreenClean() {
         <Text style={{ color: COLORS.white, fontSize: 18, fontWeight: "700", marginTop: 24, marginBottom: 12 }}>Best Zones</Text>
         {state.data.best_zones.map((zone) => (
           <View key={zone.zone} style={{ backgroundColor: COLORS.card, borderRadius: 22, padding: 18, marginBottom: 12 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: COLORS.white, fontSize: 18, fontWeight: "700" }}>{zone.zone}</Text>
                 <Text style={{ color: COLORS.teal, marginTop: 6 }}>Avg {formatCurrency(zone.avg_earnings_per_hour)}/hr</Text>
                 <Text style={{ color: COLORS.gray, marginTop: 6 }}>Best time: {zone.peak_time}</Text>
+                <Text style={{ color: COLORS.green, marginTop: 8, fontSize: 12 }}>✓ Recommended based on live demand</Text>
               </View>
-              <Pressable onPress={() => handleZoneAlert(zone.zone)} style={{ backgroundColor: "rgba(0,212,168,0.16)", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
-                <Text style={{ color: COLORS.teal, fontWeight: "700", fontSize: 12 }}>Alert</Text>
-              </Pressable>
             </View>
           </View>
         ))}

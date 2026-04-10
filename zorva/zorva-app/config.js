@@ -61,3 +61,26 @@ export const formatPercent = (value) => {
   const numeric = Number(value || 0);
   return `${numeric.toFixed(numeric % 1 === 0 ? 0 : 1)}%`;
 };
+
+// Google Auth Configuration
+const googleAuthFromConfig = Constants.expoConfig?.extra?.googleAuth || {
+  androidClientId: "",
+  iosClientId: "",
+  webClientId: "",
+};
+
+export const GOOGLE_AUTH_CONFIG = {
+  androidClientId: googleAuthFromConfig.androidClientId || undefined,
+  iosClientId: googleAuthFromConfig.iosClientId || undefined,
+  webClientId: googleAuthFromConfig.webClientId,
+  scopes: ["openid", "profile", "email"],
+};
+
+export const isGoogleAuthConfigured = () => {
+  // Check if any client ID is configured (requires at least web or native client)
+  return !!(
+    GOOGLE_AUTH_CONFIG.androidClientId ||
+    GOOGLE_AUTH_CONFIG.iosClientId ||
+    GOOGLE_AUTH_CONFIG.webClientId
+  );
+};

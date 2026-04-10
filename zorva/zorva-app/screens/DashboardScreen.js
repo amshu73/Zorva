@@ -116,6 +116,39 @@ export default function DashboardScreen() {
       const workerRaw = await AsyncStorage.getItem("zorva_worker");
       const worker = workerRaw ? JSON.parse(workerRaw) : {};
       const emptyData = createEmptyDashboardData(worker);
+      
+      // Raju demo dashboard data for offline demo
+      const rajuDemoData = {
+        worker: { ...emptyData.worker, ...worker, gigscore: 724 },
+        summary: {
+          total_this_month: 18400,
+          total_last_month: 16550,
+          by_platform: { swiggy: 8200, ola: 6100, zomato: 4100 },
+          daily_chart: Array.from({ length: 30 }, (_, i) => {
+            const date = new Date();
+            date.setDate(date.getDate() - (29 - i));
+            return {
+              date: date.toISOString().split("T")[0],
+              amount: [0, 450, 520, 0, 680, 590, 0, 750, 620, 0, 710, 550, 0, 800, 670, 0, 680, 610, 0, 700, 560, 0, 820, 650, 0, 770, 580, 0, 780, 620][i] || 0,
+            };
+          }),
+          hourly_average: 612,
+          best_day: "Thursday",
+          total_hours_this_month: 30,
+        },
+        recent: [
+          { id: 1, platform: "swiggy", amount: 245, date: new Date(Date.now() - 86400000).toISOString(), type: "delivery" },
+          { id: 2, platform: "ola", amount: 380, date: new Date(Date.now() - 172800000).toISOString(), type: "ride" },
+          { id: 3, platform: "zomato", amount: 190, date: new Date(Date.now() - 259200000).toISOString(), type: "delivery" },
+        ],
+        optimiser: {
+          best_zones: [{ zone: "Koramangala", avg_earnings_per_hour: 185, peak_time: "7PM-10PM" }],
+          estimated_extra_monthly: 3800,
+          personalized: true,
+        },
+        insuranceActive: true,
+      };
+      
       try {
         const [incomeRes, historyRes, insuranceRes, workerRes, optimiserRes] = await Promise.allSettled([
           api.get("/income/summary"),
@@ -125,35 +158,42 @@ export default function DashboardScreen() {
           api.get("/optimiser/recommendations"),
         ]);
         const workerProfile = workerRes.status === "fulfilled" ? workerRes.value.data.data : {};
+        
+        // Try to fetch real data from APIs first
+        // Use Raju demo data ONLY if API calls fail completely
+        const useRajuDemo = worker.offline && incomeRes.status === "rejected";
+        
         setState({
           loading: false,
           error: "",
-          data: {
-            worker: {
-              ...emptyData.worker,
-              ...worker,
-              ...workerProfile,
-              gigscore: workerProfile.gigscore ?? worker.gigscore ?? 0,
-            },
-            summary: incomeRes.status === "fulfilled"
-              ? {
-                  ...emptyData.summary,
-                  ...incomeRes.value.data.data,
-                  by_platform: {
-                    ...DEFAULT_PLATFORM_TOTALS,
-                    ...(incomeRes.value.data.data.by_platform || {}),
-                  },
-                }
-              : emptyData.summary,
-            recent: historyRes.status === "fulfilled" ? historyRes.value.data.data.items : emptyData.recent,
-            optimiser: optimiserRes.status === "fulfilled"
-              ? {
-                  ...emptyData.optimiser,
-                  ...optimiserRes.value.data.data,
-                }
-              : emptyData.optimiser,
-            insuranceActive: insuranceRes.status === "fulfilled" ? insuranceRes.value.data.data.status === "active" : workerProfile.active_insurance ?? false,
-          },
+          data: useRajuDemo
+            ? rajuDemoData
+            : {
+                worker: {
+                  ...emptyData.worker,
+                  ...worker,
+                  ...workerProfile,
+                  gigscore: workerProfile.gigscore ?? worker.gigscore ?? 0,
+                },
+                summary: incomeRes.status === "fulfilled"
+                  ? {
+                      ...emptyData.summary,
+                      ...incomeRes.value.data.data,
+                      by_platform: {
+                        ...DEFAULT_PLATFORM_TOTALS,
+                        ...(incomeRes.value.data.data.by_platform || {}),
+                      },
+                    }
+                  : emptyData.summary,
+                recent: historyRes.status === "fulfilled" ? historyRes.value.data.data.items : emptyData.recent,
+                optimiser: optimiserRes.status === "fulfilled"
+                  ? {
+                      ...emptyData.optimiser,
+                      ...optimiserRes.value.data.data,
+                    }
+                  : emptyData.optimiser,
+                insuranceActive: insuranceRes.status === "fulfilled" ? insuranceRes.value.data.data.status === "active" : workerProfile.active_insurance ?? false,
+              },
         });
       } catch (error) {
         setState({ loading: false, error: handleApiError(error), data: emptyData });

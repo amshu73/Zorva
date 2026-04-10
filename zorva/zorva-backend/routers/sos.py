@@ -1,4 +1,6 @@
 from datetime import datetime
+from typing import List
+from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -28,11 +30,31 @@ async def trigger(
     current_worker: Worker = Depends(get_current_worker),
     db: AsyncSession = Depends(get_db),
 ):
+    # Save SOS event
     sos = SOSEvent(worker_id=current_worker.id, latitude=payload.latitude, longitude=payload.longitude, status="active")
     db.add(sos)
     await db.commit()
+    
+    # Update current worker's location
+    loc_result = await db.execute(select(WorkerLocation).where(WorkerLocation.worker_id == current_worker.id))
+    worker_loc = loc_result.scalar_one_or_none()
+    if worker_loc:
+        worker_loc.latitude = payload.latitude
+        worker_loc.longitude = payload.longitude
+        worker_loc.is_online = True
+        worker_loc.updated_at = datetime.utcnow()
+    else:
+        worker_loc = WorkerLocation(
+            worker_id=current_worker.id,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            is_online=True
+        )
+        db.add(worker_loc)
+    
     await db.refresh(sos)
 
+    # Find nearby online workers
     locations_result = await db.execute(select(WorkerLocation, Worker).join(Worker, Worker.id == WorkerLocation.worker_id))
     nearby = []
     responder_ids = []
@@ -40,8 +62,16 @@ async def trigger(
         if worker.id == current_worker.id or not location.is_online:
             continue
         distance = haversine_distance_km(payload.latitude, payload.longitude, location.latitude, location.longitude)
-        if distance <= 1.0:
-            nearby.append({"name": worker.name, "distance_km": round(distance, 2), "status": "notified"})
+        if distance <= 2.0:
+            nearby.append({
+                "name": worker.name,
+                "worker_id": str(worker.id),
+                "distance_km": round(distance, 2),
+                "status": "notified",
+                "latitude": location.latitude,
+                "longitude": location.longitude,
+                "phone": worker.phone,
+            })
             responder_ids.append(worker.id)
             send_push_notification(
                 worker.fcm_token,
@@ -51,21 +81,31 @@ async def trigger(
             )
     sos.responder_ids = responder_ids
     await db.commit()
+    
+    # Write real-time event for all responders to receive
     write_realtime(
         f"/sos_events/{sos.id}",
         {
             "worker_id": str(current_worker.id),
+            "worker_name": current_worker.name,
             "latitude": payload.latitude,
             "longitude": payload.longitude,
             "status": "active",
             "responders": [str(item) for item in responder_ids],
+            "nearby_count": len(nearby),
             "created_at": sos.created_at.isoformat(),
         },
     )
     return success_response(
         {
             "sos_id": str(sos.id),
+            "your_location": {
+                "latitude": payload.latitude,
+                "longitude": payload.longitude,
+                "name": current_worker.name,
+            },
             "nearby_workers": nearby,
+            "alerted_count": len(nearby),
             "police_alerted": True,
             "police_stations": POLICE_STATIONS,
             "estimated_response_minutes": 4,

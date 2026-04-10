@@ -32,6 +32,76 @@ PLANS = {
     },
 }
 
+# Partner Insurance Products with Real Offers
+PARTNER_PRODUCTS = [
+    {
+        "id": "zorva_basic",
+        "name": "Zorva Basic Shield",
+        "provider": "Zorva",
+        "coverage_amount": 100000,
+        "monthly_premium": 149,
+        "description": "Essential protection for gig workers",
+        "features": ["Accident cover: ₹1,00,000", "Daily hospitalization allowance", "24/7 claim support"],
+        "redirect_url": "https://zorva.app/insurance/basic",
+        "partner": "Zorva"
+    },
+    {
+        "id": "icici_accident",
+        "name": "ICICI Personal Accident",
+        "provider": "ICICI Lombard",
+        "coverage_amount": 500000,
+        "monthly_premium": 99,
+        "description": "Comprehensive accident protection",
+        "features": ["Accidental death: ₹5,00,000", "Permanent disability: ₹2,50,000", "Weekly indemnity"],
+        "redirect_url": "https://www.icicilombard.com/personal-accident-insurance",
+        "partner": "ICICI Lombard"
+    },
+    {
+        "id": "apollo_health",
+        "name": "Apollo Health Plus",
+        "provider": "Apollo Health",
+        "coverage_amount": 300000,
+        "monthly_premium": 249,
+        "description": "Health insurance for gig workers",
+        "features": ["Hospital coverage: ₹3,00,000", "Daily allowance: ₹500", "Pre/post hospitalization: 30 days"],
+        "redirect_url": "https://www.apollohealth.co.in/gig-worker-health",
+        "partner": "Apollo Health"
+    },
+    {
+        "id": "united_income",
+        "name": "United Income Protection",
+        "provider": "United Insurance",
+        "coverage_amount": 150000,
+        "monthly_premium": 199,
+        "description": "Income protection insurance",
+        "features": ["Income loss cover: ₹1,50,000", "Injury benefits", "24/7 claim settlement"],
+        "redirect_url": "https://www.unitedinsurance.com/income-protection",
+        "partner": "United Insurance"
+    },
+    {
+        "id": "edelweiss_term",
+        "name": "Edelweiss Term Life Plus",
+        "provider": "Edelweiss",
+        "coverage_amount": 250000,
+        "monthly_premium": 129,
+        "description": "Affordable life insurance",
+        "features": ["Term life cover: ₹2,50,000", "Accidental benefit: +50%", "Online approvals"],
+        "redirect_url": "https://www.edelweiss.in/life-insurance/term-life",
+        "partner": "Edelweiss"
+    },
+    {
+        "id": "bima_gig",
+        "name": "Bima Gig Worker Plan",
+        "provider": "Bima",
+        "coverage_amount": 200000,
+        "monthly_premium": 79,
+        "description": "Specialized plan for gig workers",
+        "features": ["Accident & hospitalization", "Flexible coverage", "Claim within 24 hours"],
+        "redirect_url": "https://www.bima.co/gig-worker-insurance",
+        "partner": "Bima"
+    }
+]
+
 
 def _claim_timeline(claim: InsuranceClaim) -> list[dict]:
     return [
@@ -39,6 +109,19 @@ def _claim_timeline(claim: InsuranceClaim) -> list[dict]:
         {"status": "under_review", "at": claim.created_at.isoformat(), "detail": "Docs and incident details under review"},
         {"status": claim.status, "at": claim.created_at.isoformat(), "detail": "Current claim status"},
     ]
+
+
+@router.get("/products")
+async def get_products(current_worker: Worker = Depends(get_current_worker)):
+    """Get available insurance partner products with redirect URLs"""
+    return success_response(
+        {
+            "products": PARTNER_PRODUCTS,
+            "count": len(PARTNER_PRODUCTS),
+            "message": "Partner insurance products loaded successfully"
+        },
+        "Insurance products fetched"
+    )
 
 
 @router.post("/activate")

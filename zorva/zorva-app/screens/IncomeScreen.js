@@ -11,12 +11,24 @@ export default function IncomeScreen() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [summary, history] = await Promise.all([fetchIncomeSummary(), fetchIncomeHistory()]);
-        setState({ loading: false, error: "", summary: summary.data, history: history.data.items });
+        console.log("📊 Loading income data...");
+        const summaryRes = await fetchIncomeSummary();
+        const historyRes = await fetchIncomeHistory();
+        
+        console.log("✅ Income summary:", summaryRes.data);
+        console.log("✅ Income history:", historyRes.data?.items?.length, "items");
+        
+        setState({ 
+          loading: false, 
+          error: "", 
+          summary: summaryRes.data, 
+          history: historyRes.data?.items || [] 
+        });
       } catch (error) {
+        console.log("❌ Income fetch error:", error?.message);
         setState({
           loading: false,
-          error: handleApiError(error),
+          error: "Could not load income data",
           summary: {
             total_this_month: 0,
             total_last_month: 0,

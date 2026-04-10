@@ -24,6 +24,12 @@ class WorkerLogin(BaseModel):
     password: str
 
 
+class GoogleSignIn(BaseModel):
+    google_id_token: str
+    name: str | None = None
+    email: EmailStr | None = None
+
+
 class LoginOTPVerify(BaseModel):
     request_id: str
     otp_code: str = Field(min_length=4, max_length=8)

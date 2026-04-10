@@ -39,14 +39,18 @@ export default function RegisterScreen({ navigation, onSignedIn }) {
     setError("");
     try {
       const result = await registerWorker(form);
-      const sessionWorker = await hydrateWorkerSession(result.data.token, {
+      const offlineWorker = result._offline_worker || result.data.worker;
+      const fallbackWorker = offlineWorker || {
         worker_id: result.data.worker_id,
         name: result.data.name || form.name,
-        phone: form.phone,
-        email: form.email,
-        gigscore: 0,
-        platforms: form.platforms,
-      });
+        phone: result.data.phone || form.phone,
+        email: result.data.email || form.email,
+        gigscore: result.data.gigscore || 0,
+        platforms: result.data.platforms || form.platforms,
+        demo_profile: result.data.demo_profile,
+        offline: result.data.offline,
+      };
+      const sessionWorker = await hydrateWorkerSession(result.data.token, fallbackWorker);
       await saveSession(result.data.token, sessionWorker);
       await onSignedIn?.();
       return;

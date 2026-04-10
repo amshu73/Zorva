@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, TextInput, View, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { COLORS, formatCurrency } from "../config";
 import InsuranceBadge from "../components/InsuranceBadge";
@@ -19,6 +19,8 @@ const fallbackPolicy = {
 
 export default function InsuranceScreen() {
   const [state, setState] = useState({ loading: true, error: "", policy: fallbackPolicy });
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
   const [claimModal, setClaimModal] = useState(false);
   const [claimType, setClaimType] = useState("accident");
   const [description, setDescription] = useState("");
@@ -33,8 +35,73 @@ export default function InsuranceScreen() {
     }
   };
 
+  const loadPartnerProducts = async () => {
+    setProductsLoading(true);
+    try {
+      const response = await api.get("/insurance/products");
+      const productsArray = response.data?.data?.products || response.data?.products || [];
+      console.log("✅ Loaded products from API:", productsArray.length);
+      setProducts(productsArray);
+    } catch (error) {
+      console.log("⚠️ Failed to load from API, using fallback products");
+      // Fallback partner insurance products
+      const fallbackProducts = [
+        {
+          id: "zorva_basic",
+          name: "Zorva Basic Shield",
+          provider: "Zorva",
+          coverage_amount: 100000,
+          monthly_premium: 149,
+          description: "Essential protection for gig workers",
+          features: ["Accident cover: ₹1,00,000", "Daily hospitalization allowance", "24/7 claim support"],
+          redirect_url: "https://zorva.app/insurance/basic",
+          partner: "Zorva"
+        },
+        {
+          id: "icici_accident",
+          name: "ICICI Personal Accident",
+          provider: "ICICI Lombard",
+          coverage_amount: 500000,
+          monthly_premium: 99,
+          description: "Comprehensive accident protection",
+          features: ["Accidental death: ₹5,00,000", "Permanent disability: ₹2,50,000", "Weekly indemnity"],
+          redirect_url: "https://www.icicilombard.com/personal-accident-insurance",
+          partner: "ICICI Lombard"
+        },
+        {
+          id: "apollo_health",
+          name: "Apollo Health Plus",
+          provider: "Apollo Health",
+          coverage_amount: 300000,
+          monthly_premium: 249,
+          description: "Health insurance for gig workers",
+          features: ["Hospital coverage: ₹3,00,000", "Daily allowance: ₹500", "Pre/post hospitalization: 30 days"],
+          redirect_url: "https://www.apollohealth.co.in/gig-worker-health",
+          partner: "Apollo Health"
+        }
+      ];
+      setProducts(fallbackProducts);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
+
+  const openPartnerLink = async (url) => {
+    try {
+      const canOpen = await Linking.canOpenURL(url);
+      if (canOpen) {
+        await Linking.openURL(url);
+      } else {
+        alert("Cannot open: " + url);
+      }
+    } catch (error) {
+      alert("Error opening link: " + error.message);
+    }
+  };
+
   useEffect(() => {
     loadPolicy();
+    loadPartnerProducts();
   }, []);
 
   const activatePolicy = async () => {
@@ -130,7 +197,36 @@ export default function InsuranceScreen() {
         <Text style={{ color: COLORS.bg, fontWeight: "800" }}>File a Claim</Text>
       </Pressable>
 
-      <Text style={{ color: COLORS.white, fontSize: 18, fontWeight: "700", marginTop: 24, marginBottom: 12 }}>Claim History</Text>
+      <Text style={{ color: COLORS.white, fontSize: 18, fontWeight: "700", marginTop: 24, marginBottom: 12 }}>Partner Insurance Offers</Text>
+      {productsLoading ? (
+        <LoadingSpinner label="Loading partner offers..." />
+      ) : products.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
+          {products.map((product) => (
+            <Pressable
+              key={product.id}
+              onPress={() => openPartnerLink(product.redirect_url)}
+              style={{ backgroundColor: COLORS.card, borderRadius: 20, padding: 16, marginRight: 12, width: 280, borderWidth: 1, borderColor: COLORS.purple }}
+            >
+              <Text style={{ color: COLORS.teal, fontSize: 12, fontWeight: "700" }}>{product.partner}</Text>
+              <Text style={{ color: COLORS.white, fontSize: 16, fontWeight: "700", marginTop: 6 }}>{product.name}</Text>
+              <Text style={{ color: COLORS.gray, fontSize: 12, marginTop: 4 }}>{product.description}</Text>
+              <Text style={{ color: COLORS.amber, fontSize: 14, fontWeight: "700", marginTop: 8 }}>₹{product.monthly_premium}/month</Text>
+              <Text style={{ color: COLORS.green, fontSize: 12, marginTop: 4 }}>Cover: ₹{(product.coverage_amount/100000).toFixed(1)}L</Text>
+              <View style={{ marginTop: 12 }}>
+                {product.features.map((feature, idx) => (
+                  <Text key={idx} style={{ color: COLORS.gray, fontSize: 11, marginTop: 2 }}>• {feature}</Text>
+                ))}
+              </View>
+              <Pressable style={{ backgroundColor: COLORS.teal, borderRadius: 12, paddingVertical: 10, alignItems: "center", marginTop: 12 }}>
+                <Text style={{ color: COLORS.bg, fontWeight: "700", fontSize: 13 }}>View & Apply →</Text>
+              </Pressable>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : (
+        <Text style={{ color: COLORS.gray, textAlign: "center", marginBottom: 20 }}>No partner offers available</Text>
+      )}
       <View style={{ backgroundColor: COLORS.card, borderRadius: 20, padding: 16 }}>
         {(state.policy.claims || []).length ? state.policy.claims.map((claim) => (
           <View key={claim.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.card2 }}>
