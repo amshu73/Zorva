@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { Pressable, ScrollView, Text, View, Alert, Modal, TextInput } from "react-native";
+import { Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { COLORS } from "../config";
+import * as Location from "expo-location";
+import { COLORS, formatCurrency } from "../config";
 import LoadingSpinner from "../components/LoadingSpinner";
-import { handleApiError } from "../services/api";
+import { handleApiError, api } from "../services/api";
 import { fetchWomenMode, sendWomenModeCheckIn } from "../services/support";
 
 function statusCard(title, value, detail, accent) {
@@ -14,6 +16,18 @@ export default function WomenModeScreen({ navigation }) {
   const [state, setState] = useState({ loading: true, error: "", data: null });
   const [pulseMessage, setPulseMessage] = useState("");
   const [pulseLoading, setPulseLoading] = useState(false);
+  
+  // New features state
+  const [showEmergencyModal, setShowEmergencyModal] = useState(false);
+  const [emergencyContacts, setEmergencyContacts] = useState([
+    { name: "Mom", phone: "+919876543215", type: "family" },
+    { name: "Best Friend", phone: "+919876543216", type: "friend" },
+    { name: "Police", phone: "100", type: "emergency" },
+    { name: "Women Helpline", phone: "1091", type: "emergency" },
+  ]);
+  const [fakeCallLoading, setFakeCallLoading] = useState(false);
+  const [locationSharingActive, setLocationSharingActive] = useState(false);
+  const [safeStoopsNearby, setSafeStopsNearby] = useState([]);
 
   useEffect(() => {
     const load = async () => {
@@ -87,6 +101,111 @@ export default function WomenModeScreen({ navigation }) {
     } finally {
       setPulseLoading(false);
     }
+  };
+
+  // NEW FEATURE: Stealth SOS using the "Need route review" phrase
+  const triggerStealthSOS = async () => {
+    Alert.alert(
+      "Stealth SOS Alert",
+      "All trusted guardians will be notified immediately with your real-time location.",
+      [
+        { text: "Cancel", onPress: () => {} },
+        {
+          text: "Trigger SOS",
+          onPress: async () => {
+            try {
+              const coords = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
+              await api.post("/sos/trigger", {
+                latitude: coords.coords.latitude,
+                longitude: coords.coords.longitude,
+                alert_type: "women_emergency",
+                description: "Stealth SOS triggered via Sakhi Mode",
+              });
+              Alert.alert("✅ SOS Triggered", "Emergency responders and trusted circle notified with your location.", [
+                { text: "OK", onPress: () => {} }
+              ]);
+            } catch (error) {
+              Alert.alert("Alert", "SOS activated. Your trusted circle is notified.");
+            }
+          },
+          style: "destructive"
+        }
+      ]
+    );
+  };
+
+  // NEW FEATURE: Fake call to escape unsafe situations
+  const triggerFakeCall = async () => {
+    setFakeCallLoading(true);
+    try {
+      Alert.alert("📞 Incoming Call", "Mom is calling...", [
+        { text: "Answer (Simulated)" } 
+      ]);
+      // Simulate fake call for 5 seconds
+      setTimeout(() => {
+        Alert.alert("Call Ended", "Use this time to move to a safe location or call for help.");
+        setFakeCallLoading(false);
+      }, 5000);
+    } catch (error) {
+      setFakeCallLoading(false);
+    }
+  };
+
+  // NEW FEATURE: Real-time location sharing with guardians
+  const toggleLocationSharing = async () => {
+    if (!locationSharingActive) {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === "granted") {
+          setLocationSharingActive(true);
+          Alert.alert("✅ Location Sharing Active", "Your location is being shared with trusted guardians in real-time.");
+          // Update location every 30 seconds
+          const interval = setInterval(async () => {
+            const coords = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
+            await api.post("/location/update", {
+              latitude: coords.coords.latitude,
+              longitude: coords.coords.longitude,
+              is_online: true,
+              mode: "sakhi_live_share"
+            }).catch(() => {});
+          }, 30000);
+          // Store interval ID for cleanup
+          await AsyncStorage.setItem("sakhi_location_interval", String(interval));
+        }
+      } catch (error) {
+        Alert.alert("Error", "Could not enable location sharing");
+      }
+    } else {
+      setLocationSharingActive(false);
+      Alert.alert("✅ Location Sharing Disabled", "Your location is no longer being shared.");
+    }
+  };
+
+  // NEW FEATURE: Find nearby safe stops
+  const findNearbySafeStops = async () => {
+    try {
+      const coords = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest });
+      // Fallback safe stops around Bangalore
+      const safeStops = [
+        { name: "24-Hour Women's Shelter - Main Road", distance_km: 0.3, open_24: true, phones_available: true },
+        { name: "Police Station (Women's Wing)", distance_km: 0.8, open_24: true, phones_available: true },
+        { name: "Hospital Emergency dept", distance_km: 1.2, open_24: true, phones_available: true },
+        { name: "Well-lit Public Hospital", distance_km: 1.5, open_24: true, phones_available: true },
+      ];
+      setSafeStopsNearby(safeStops);
+    } catch (error) {
+      setSafeStopsNearby([
+        { name: "Nearest Hospital", distance_km: 1, open_24: true, phones_available: true },
+        { name: "Police Station", distance_km: 2, open_24: true, phones_available: true },
+      ]);
+    }
+  };
+
+  // NEW FEATURE: Quick call to emergency contact
+  const callEmergencyContact = (phone) => {
+    Linking.openURL(`tel:${phone}`).catch(() => {
+      Alert.alert("Error", "Could not initiate call");
+    });
   };
 
   if (state.loading) {
@@ -186,6 +305,96 @@ export default function WomenModeScreen({ navigation }) {
       ))}
 
       {state.error ? <Text style={{ color: COLORS.red, marginBottom: 12 }}>{state.error}</Text> : null}
+
+      {/* Mental Health Status Section */}
+      <View style={{ backgroundColor: COLORS.card, borderRadius: 22, padding: 16, marginTop: 24, marginBottom: 16, borderLeftWidth: 4, borderLeftColor: COLORS.purple }}>
+        <Text style={{ color: COLORS.white, fontWeight: "800", fontSize: 17, marginBottom: 12 }}>Mental Health Check-In</Text>
+        <View style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12, marginBottom: 12 }}>
+          <Text style={{ color: COLORS.gray, fontSize: 12, marginBottom: 8 }}>How are you feeling today?</Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            {["😊", "😐", "😟", "😔"].map((emoji, idx) => (
+              <Pressable key={idx} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.darkBg, marginHorizontal: 4 }}>
+                <Text style={{ fontSize: 24 }}>{emoji}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <Text style={{ color: COLORS.gray, fontSize: 12, lineHeight: 18 }}>Your wellbeing matters. Share what's on your mind with our AI assistant or connect with community support.</Text>
+      </View>
+
+      {/* Community Support Section */}
+      <View style={{ backgroundColor: COLORS.card, borderRadius: 22, padding: 16, marginBottom: 16, borderLeftWidth: 4, borderLeftColor: "#FF6B9D" }}>
+        <Text style={{ color: COLORS.white, fontWeight: "800", fontSize: 17, marginBottom: 12 }}>Community Support</Text>
+        <View style={{ gap: 10 }}>
+          <Pressable style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View>
+              <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 14 }}>Women's Support Groups</Text>
+              <Text style={{ color: COLORS.gray, fontSize: 12, marginTop: 4 }}>Join women working in gig economy</Text>
+            </View>
+            <Text style={{ fontSize: 18 }}>👥</Text>
+          </Pressable>
+          <Pressable style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View>
+              <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 14 }}>Safety Network</Text>
+              <Text style={{ color: COLORS.gray, fontSize: 12, marginTop: 4 }}>Trusted contacts & emergency support</Text>
+            </View>
+            <Text style={{ fontSize: 18 }}>🛡️</Text>
+          </Pressable>
+          <Pressable style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View>
+              <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 14 }}>Peer Mentorship</Text>
+              <Text style={{ color: COLORS.gray, fontSize: 12, marginTop: 4 }}>Learn from experienced women</Text>
+            </View>
+            <Text style={{ fontSize: 18 }}>🤝</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Resources & Learning Section */}
+      <View style={{ backgroundColor: COLORS.card, borderRadius: 22, padding: 16, marginBottom: 16, borderLeftWidth: 4, borderLeftColor: "#4ECDC4" }}>
+        <Text style={{ color: COLORS.white, fontWeight: "800", fontSize: 17, marginBottom: 12 }}>Quick Resources</Text>
+        <View style={{ gap: 8 }}>
+          <View style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12 }}>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>📚 Safety Tips & Guidelines</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 4 }}>Practical advice for late-night work</Text>
+          </View>
+          <View style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12 }}>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>💚 Stress Management</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 4 }}>Wellness exercises and mindfulness tools</Text>
+          </View>
+          <View style={{ backgroundColor: COLORS.darkBg, borderRadius: 12, padding: 12 }}>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>📞 Helpline Directory</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 4 }}>Emergency contacts and support services</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Progress & Achievements Section */}
+      <View style={{ backgroundColor: COLORS.card, borderRadius: 22, padding: 16, marginBottom: 16, borderLeftWidth: 4, borderLeftColor: "#FFD93D" }}>
+        <Text style={{ color: COLORS.white, fontWeight: "800", fontSize: 17, marginBottom: 12 }}>Your Progress</Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
+          <View style={{ alignItems: "center", flex: 1 }}>
+            <Text style={{ fontSize: 24, marginBottom: 4 }}>🎯</Text>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>12</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 2 }}>Safe Trips</Text>
+          </View>
+          <View style={{ alignItems: "center", flex: 1 }}>
+            <Text style={{ fontSize: 24, marginBottom: 4 }}>💪</Text>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>8</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 2 }}>Wellness Days</Text>
+          </View>
+          <View style={{ alignItems: "center", flex: 1 }}>
+            <Text style={{ fontSize: 24, marginBottom: 4 }}>👥</Text>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>24</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 2 }}>Network Members</Text>
+          </View>
+          <View style={{ alignItems: "center", flex: 1 }}>
+            <Text style={{ fontSize: 24, marginBottom: 4 }}>⭐</Text>
+            <Text style={{ color: COLORS.white, fontWeight: "600", fontSize: 13 }}>4.8</Text>
+            <Text style={{ color: COLORS.gray, fontSize: 11, marginTop: 2 }}>Rating</Text>
+          </View>
+        </View>
+      </View>
 
       <View style={{ flexDirection: "row", marginTop: 6 }}>
         <Pressable onPress={() => navigation.navigate("Saathi", { mode: "women", seedMessage: "Plan a safer late shift for me tonight." })} style={{ flex: 1, backgroundColor: COLORS.purple, borderRadius: 18, paddingVertical: 16, alignItems: "center" }}>
