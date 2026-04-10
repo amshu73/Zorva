@@ -17,6 +17,7 @@ async def _apply_column_migrations(connection) -> None:
     """
     migrations = [
         "ALTER TABLE workers ADD COLUMN IF NOT EXISTS google_id VARCHAR(255) UNIQUE",
+        "ALTER TABLE workers ADD COLUMN IF NOT EXISTS gender VARCHAR(30)",
     ]
     for stmt in migrations:
         await connection.execute(text(stmt))

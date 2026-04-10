@@ -1,21 +1,23 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { COLORS } from "../config";
+import { getSessionWorker } from "../services/auth";
 
-const featureCards = [
+const sakhiCard = {
+  title: "Sakhi Mode",
+  subtitle: "Women-first shift protection with guardian pulses, stealth phrase, and safer stop guidance.",
+  eyebrow: "WOMEN-FIRST",
+  accent: COLORS.pink,
+  route: "Women Mode",
+};
+
+const baseFeatureCards = [
   {
     title: "Saathi AI",
     subtitle: "Multilingual worker copilot with regional language support and voice replies.",
     eyebrow: "NEW",
     accent: COLORS.teal,
     route: "Saathi",
-  },
-  {
-    title: "Sakhi Mode",
-    subtitle: "Women-first shift protection with guardian pulses, stealth phrase, and safer stop guidance.",
-    eyebrow: "WOMEN-FIRST",
-    accent: COLORS.pink,
-    route: "Women Mode",
   },
 ];
 
@@ -29,6 +31,18 @@ const utilityCards = [
 ];
 
 export default function MoreHubScreen({ navigation }) {
+  const [featureCards, setFeatureCards] = useState(baseFeatureCards);
+
+  useEffect(() => {
+    getSessionWorker().then((worker) => {
+      if (worker?.gender === "female") {
+        setFeatureCards([...baseFeatureCards, sakhiCard]);
+      } else {
+        setFeatureCards(baseFeatureCards);
+      }
+    });
+  }, []);
+
   return (
     <ScrollView style={{ flex: 1, backgroundColor: COLORS.bg }} contentContainerStyle={{ padding: 20, paddingBottom: 42 }}>
       <View

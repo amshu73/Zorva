@@ -240,6 +240,7 @@ export const normalizeWorkerSession = (worker = {}, fallback = {}) => ({
   email: worker.email || fallback.email || "",
   gigscore: worker.gigscore ?? fallback.gigscore ?? 0,
   platforms: worker.platforms || fallback.platforms || [],
+  gender: worker.gender || fallback.gender || null,
   demo_profile: worker.demo_profile || fallback.demo_profile,
   offline: worker.offline || fallback.offline,
 });

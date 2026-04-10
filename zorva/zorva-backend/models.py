@@ -75,6 +75,7 @@ class Worker(Base):
     google_id: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
     platforms: Mapped[list[str]] = mapped_column(MutableList.as_mutable(StringList), default=list)
     fcm_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    gender: Mapped[str | None] = mapped_column(String(30), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
