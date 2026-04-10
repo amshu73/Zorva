@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -77,7 +77,12 @@ async def trigger(
                 worker.fcm_token,
                 "Zorva SOS nearby",
                 f"{current_worker.name} needs help {round(distance, 2)}km away.",
-                {"sos_id": str(sos.id), "worker_name": current_worker.name},
+                {
+                    "sos_id": str(sos.id),
+                    "worker_name": current_worker.name,
+                    "latitude": payload.latitude,
+                    "longitude": payload.longitude,
+                },
             )
     sos.responder_ids = responder_ids
     await db.commit()
@@ -177,3 +182,50 @@ async def active(current_worker: Worker = Depends(get_current_worker), db: Async
         },
         "Active SOS fetched",
     )
+
+
+@router.post("/test-notify")
+async def test_notify(current_worker: Worker = Depends(get_current_worker)):
+    """Send a test SOS notification to the calling worker's own device. Use this to verify push notifications work end-to-end."""
+    if not current_worker.fcm_token:
+        return error_response("No push token registered for this worker. Open the app and log in again to register.", code=400)
+    result = send_push_notification(
+        current_worker.fcm_token,
+        "🆘 SOS Alert",
+        f"{current_worker.name} needs help nearby! (This is a test notification)",
+        {"sos_id": "test-123", "worker_name": current_worker.name},
+    )
+    return success_response({"token_prefix": current_worker.fcm_token[:30] + "...", "result": result}, "Test notification sent")
+
+
+@router.get("/nearby-active")
+async def nearby_active(
+    latitude: float = Query(...),
+    longitude: float = Query(...),
+    radius_km: float = Query(default=2.0),
+    current_worker: Worker = Depends(get_current_worker),
+    db: AsyncSession = Depends(get_db),
+):
+    """Poll for active SOS events within radius_km of the given coordinates.
+    Returns events created in the last 10 minutes that are still active and not triggered by the calling worker."""
+    cutoff = datetime.utcnow() - timedelta(minutes=10)
+    result = await db.execute(
+        select(SOSEvent, Worker)
+        .join(Worker, Worker.id == SOSEvent.worker_id)
+        .where(SOSEvent.status == "active", SOSEvent.created_at >= cutoff)
+    )
+    nearby = []
+    for sos, worker in result.all():
+        if worker.id == current_worker.id:
+            continue
+        distance = haversine_distance_km(latitude, longitude, sos.latitude, sos.longitude)
+        if distance <= radius_km:
+            nearby.append({
+                "sos_id": str(sos.id),
+                "worker_name": worker.name,
+                "distance_km": round(distance, 2),
+                "latitude": sos.latitude,
+                "longitude": sos.longitude,
+                "created_at": sos.created_at.isoformat(),
+            })
+    return success_response({"alerts": nearby, "count": len(nearby)}, "Nearby SOS events fetched")

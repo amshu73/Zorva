@@ -269,18 +269,29 @@ export const saveSession = async (token, worker) => {
   await AsyncStorage.setItem("zorva_token", token);
   await AsyncStorage.setItem("zorva_worker", JSON.stringify(normalizeWorkerSession(worker, worker)));
   
-  // Register FCM token for push notifications
+  // Register Expo push token for notifications
   try {
-    const fcmToken = await Notifications.getExpoPushTokenAsync();
-    if (fcmToken?.data) {
-      await api.post(
-        "/auth/update-fcm-token",
-        { fcm_token: fcmToken.data },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus === "granted") {
+      const expoPushToken = await Notifications.getExpoPushTokenAsync({
+        projectId: "zorva",
+      });
+      if (expoPushToken?.data) {
+        await api.post(
+          "/auth/update-fcm-token",
+          { fcm_token: expoPushToken.data },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        console.log("Expo push token registered:", expoPushToken.data);
+      }
     }
   } catch (error) {
-    console.log("FCM token registration failed (non-critical):", error);
+    console.log("Push token registration failed (non-critical):", error);
   }
   
   // Update location on login

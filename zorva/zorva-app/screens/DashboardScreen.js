@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Dimensions, Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { COLORS, PLATFORMS, formatCurrency } from "../config";
 import GigScoreCard from "../components/GigScoreCard";
@@ -111,7 +111,7 @@ export default function DashboardScreen() {
     navigation.navigate("More", { screen });
   };
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const load = async () => {
       const workerRaw = await AsyncStorage.getItem("zorva_worker");
       const worker = workerRaw ? JSON.parse(workerRaw) : {};
@@ -200,7 +200,7 @@ export default function DashboardScreen() {
       }
     };
     load();
-  }, []);
+  }, []));
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
