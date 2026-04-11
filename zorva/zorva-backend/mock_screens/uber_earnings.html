@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Uber Driver – Earnings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #111; color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; min-height: 100vh; }
+
+    /* ── Top Nav ── */
+    .topbar { background: #000; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #222; }
+    .logo { font-size: 26px; font-weight: 900; letter-spacing: -1px; color: #fff; }
+    .driver-avatar { width: 36px; height: 36px; border-radius: 50%; background: #276EF1; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+
+    /* ── Profile Banner ── */
+    .profile-banner { background: linear-gradient(135deg, #1a1a1a, #2a2a2a); padding: 20px; display: flex; align-items: center; gap: 16px; }
+    .profile-pic { width: 56px; height: 56px; border-radius: 50%; background: #276EF1; font-size: 22px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .driver-info .driver-name { font-size: 18px; font-weight: 700; }
+    .driver-info .driver-meta { font-size: 12px; color: #999; margin-top: 4px; }
+    .rating-badge { margin-left: auto; text-align: center; background: #1a1a1a; border: 1px solid #333; border-radius: 10px; padding: 8px 14px; }
+    .rating-badge .rating-val { font-size: 20px; font-weight: 700; color: #FFD700; }
+    .rating-badge .rating-label { font-size: 11px; color: #888; }
+
+    /* ── Period Tabs ── */
+    .period-tabs { display: flex; background: #1a1a1a; border-bottom: 1px solid #222; }
+    .period-tab { flex: 1; text-align: center; padding: 12px 0; font-size: 13px; color: #888; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .period-tab.active { color: #fff; border-bottom-color: #276EF1; font-weight: 600; }
+
+    /* ── Earnings Grid ── */
+    .earnings-hero { background: #1a1a1a; margin: 16px; border-radius: 14px; padding: 24px; }
+    .earnings-hero .label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .earnings-hero .total-amount { font-size: 44px; font-weight: 900; color: #fff; }
+    .earnings-hero .total-amount .currency { font-size: 24px; vertical-align: super; font-weight: 400; color: #aaa; }
+    .earnings-hero .subtext { font-size: 13px; color: #276EF1; margin-top: 6px; }
+
+    .stats-row { display: flex; gap: 12px; margin: 0 16px 16px; }
+    .stat-card { flex: 1; background: #1a1a1a; border-radius: 12px; padding: 16px; }
+    .stat-card .stat-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+    .stat-card .stat-value { font-size: 22px; font-weight: 700; }
+    .stat-card .stat-change { font-size: 11px; color: #4ade80; margin-top: 4px; }
+    .stat-card .stat-change.down { color: #f87171; }
+
+    /* ── Trip Stats ── */
+    .trip-stats { margin: 0 16px 16px; background: #1a1a1a; border-radius: 12px; padding: 16px; }
+    .trip-stats h3 { font-size: 14px; font-weight: 600; margin-bottom: 14px; color: #ccc; }
+    .trip-stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #222; font-size: 13px; }
+    .trip-stat-row:last-child { border-bottom: none; }
+    .trip-stat-row .tsr-label { color: #888; }
+    .trip-stat-row .tsr-value { font-weight: 600; }
+
+    /* ── Transaction History ── */
+    .section-header { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; margin-bottom: 10px; }
+    .section-header h2 { font-size: 16px; font-weight: 700; }
+    .section-header a { font-size: 13px; color: #276EF1; text-decoration: none; }
+    .txn-list { margin: 0 16px 32px; display: flex; flex-direction: column; gap: 10px; }
+    .txn-item { background: #1a1a1a; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+    .txn-icon { width: 40px; height: 40px; border-radius: 50%; background: #222; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .txn-details { flex: 1; }
+    .txn-details .txn-title { font-size: 14px; font-weight: 600; }
+    .txn-details .txn-meta { font-size: 12px; color: #666; margin-top: 3px; }
+    .txn-amount { font-size: 15px; font-weight: 700; }
+    .txn-amount.positive { color: #4ade80; }
+    .txn-amount.negative { color: #f87171; }
+
+    /* ── Promo Banner ── */
+    .promo-banner { margin: 0 16px 20px; background: linear-gradient(135deg, #276EF1, #1a4db5); border-radius: 14px; padding: 18px; }
+    .promo-banner h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .promo-banner p { font-size: 12px; color: rgba(255,255,255,0.75); }
+    .promo-banner .promo-cta { display: inline-block; margin-top: 10px; background: #fff; color: #276EF1; font-weight: 700; font-size: 12px; padding: 6px 14px; border-radius: 20px; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="logo">Uber</div>
+    <div class="driver-avatar">RS</div>
+  </div>
+
+  <!-- Profile -->
+  <div class="profile-banner">
+    <div class="profile-pic">RS</div>
+    <div class="driver-info">
+      <div class="driver-name" id="driver-name" data-driver="rahul-sharma">Rahul Sharma</div>
+      <div class="driver-meta">UberX · Diamond · Mumbai</div>
+      <div class="driver-meta">ID: UB-MH-493821</div>
+    </div>
+    <div class="rating-badge">
+      <div class="rating-val" id="driver-rating">4.91</div>
+      <div class="rating-label">Rating</div>
+    </div>
+  </div>
+
+  <!-- Period Tabs -->
+  <div class="period-tabs">
+    <div class="period-tab">Today</div>
+    <div class="period-tab active">This Week</div>
+    <div class="period-tab">This Month</div>
+    <div class="period-tab">Yearly</div>
+  </div>
+
+  <!-- Hero Total -->
+  <div class="earnings-hero">
+    <div class="label">Total Earnings – This Week</div>
+    <div class="total-amount">
+      <span class="currency">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="31900">31,900</span>
+    </div>
+    <div class="subtext">↑ 12% vs last week</div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Today</div>
+      <div class="stat-value">₹<span class="earnings-daily" id="earnings-today" data-amount="4835">4,835</span></div>
+      <div class="stat-change">↑ +₹340</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This Month</div>
+      <div class="stat-value">₹<span class="earnings-monthly" id="earnings-monthly" data-amount="128000">1,28,000</span></div>
+      <div class="stat-change down">↓ -₹6,600</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">All Time</div>
+      <div class="stat-value">₹<span class="earnings-total" id="earnings-total" data-amount="1547000">15,47,000</span></div>
+      <div class="stat-change">↑ All time</div>
+    </div>
+  </div>
+
+  <!-- Trip Stats -->
+  <div class="trip-stats">
+    <h3>Trip Details – This Week</h3>
+    <div class="trip-stat-row">
+      <span class="tsr-label">Total Trips</span>
+      <span class="tsr-value" id="total-trips">47</span>
+    </div>
+    <div class="trip-stat-row">
+      <span class="tsr-label">Online Hours</span>
+      <span class="tsr-value" id="online-hours">38.5 hrs</span>
+    </div>
+    <div class="trip-stat-row">
+      <span class="tsr-label">Avg. per Trip</span>
+      <span class="tsr-value" id="avg-per-trip">₹679</span>
+    </div>
+    <div class="trip-stat-row">
+      <span class="tsr-label">Surge Earnings</span>
+      <span class="tsr-value" id="surge-earnings">₹3,500</span>
+    </div>
+    <div class="trip-stat-row">
+      <span class="tsr-label">Tips Received</span>
+      <span class="tsr-value" id="tips-total">₹2,600</span>
+    </div>
+    <div class="trip-stat-row">
+      <span class="tsr-label">Acceptance Rate</span>
+      <span class="tsr-value" id="acceptance-rate">94%</span>
+    </div>
+  </div>
+
+  <!-- Transaction History -->
+  <div class="section-header">
+    <h2>Recent Payouts</h2>
+    <a href="#">See All</a>
+  </div>
+  <div class="txn-list" id="transaction-list">
+
+    <div class="txn-item" data-txn-id="TXN-20260408-001">
+      <div class="txn-icon">🚗</div>
+      <div class="txn-details">
+        <div class="txn-title">Weekly Payout</div>
+        <div class="txn-meta txn-date">Apr 08, 2026 · Tue</div>
+      </div>
+      <div class="txn-amount positive txn-value" data-amount="31900">+₹31,900</div>
+    </div>
+
+    <div class="txn-item" data-txn-id="TXN-20260401-002">
+      <div class="txn-icon">🚗</div>
+      <div class="txn-details">
+        <div class="txn-title">Weekly Payout</div>
+        <div class="txn-meta txn-date">Apr 01, 2026 · Tue</div>
+      </div>
+      <div class="txn-amount positive txn-value" data-amount="28400">+₹28,400</div>
+    </div>
+
+    <div class="txn-item" data-txn-id="TXN-20260325-003">
+      <div class="txn-icon">⚡</div>
+      <div class="txn-details">
+        <div class="txn-title">Incentive Bonus</div>
+        <div class="txn-meta txn-date">Mar 25, 2026 · Wed</div>
+      </div>
+      <div class="txn-amount positive txn-value" data-amount="4150">+₹4,150</div>
+    </div>
+
+    <div class="txn-item" data-txn-id="TXN-20260325-004">
+      <div class="txn-icon">🚗</div>
+      <div class="txn-details">
+        <div class="txn-title">Weekly Payout</div>
+        <div class="txn-meta txn-date">Mar 25, 2026 · Tue</div>
+      </div>
+      <div class="txn-amount positive txn-value" data-amount="34500">+₹34,500</div>
+    </div>
+
+    <div class="txn-item" data-txn-id="ADJ-20260318-001">
+      <div class="txn-icon">⚠️</div>
+      <div class="txn-details">
+        <div class="txn-title">Fare Adjustment</div>
+        <div class="txn-meta txn-date">Mar 18, 2026 · Wed</div>
+      </div>
+      <div class="txn-amount negative txn-value" data-amount="-1000">-₹1,000</div>
+    </div>
+
+    <div class="txn-item" data-txn-id="TXN-20260318-005">
+      <div class="txn-icon">🚗</div>
+      <div class="txn-details">
+        <div class="txn-title">Weekly Payout</div>
+        <div class="txn-meta txn-date">Mar 18, 2026 · Tue</div>
+      </div>
+      <div class="txn-amount positive txn-value" data-amount="29000">+₹29,000</div>
+    </div>
+
+  </div>
+
+  <!-- Promo Banner -->
+  <div class="promo-banner">
+    <h3>Complete 60 trips this week</h3>
+    <p>Earn an extra ₹2,490 bonus on top of your regular earnings.</p>
+    <a class="promo-cta" href="#">View Quest</a>
+  </div>
+
+</body>
+</html>

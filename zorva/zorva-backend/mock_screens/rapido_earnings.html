@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rapido – Captain Earnings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d0d0d; color: #f0f0f0; font-family: "Inter", "Segoe UI", Arial, sans-serif; min-height: 100vh; }
+
+    /* ── Header ── */
+    .header { background: #1a1a1a; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #ffdd00; }
+    .logo-row { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 42px; height: 42px; background: #ffdd00; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .logo-text { font-size: 26px; font-weight: 900; color: #ffdd00; letter-spacing: -1px; }
+    .logo-sub { font-size: 11px; color: #888; margin-top: 2px; }
+    .online-pill { background: #22c55e; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 20px; display: flex; align-items: center; gap: 5px; }
+    .od { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+
+    /* ── Captain Card ── */
+    .captain-card { background: #1a1a1a; padding: 16px 20px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #2a2a2a; }
+    .av { width: 52px; height: 52px; border-radius: 50%; background: #ffdd00; color: #1a1a1a; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ca-name { font-size: 16px; font-weight: 800; }
+    .ca-meta { font-size: 11px; color: #888; margin-top: 3px; }
+    .ca-meta span { color: #ffdd00; }
+    .ride-type { margin-left: auto; background: #ffdd00; color: #1a1a1a; border-radius: 10px; padding: 8px 14px; text-align: center; font-size: 20px; }
+    .ride-type .rt-label { font-size: 10px; font-weight: 700; margin-top: 2px; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; background: #1a1a1a; }
+    .tab { flex: 1; text-align: center; padding: 13px 0; font-size: 13px; font-weight: 600; color: #555; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab.active { color: #ffdd00; border-bottom-color: #ffdd00; }
+
+    /* ── Content ── */
+    .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+    /* ── Hero ── */
+    .hero { background: linear-gradient(145deg, #1e1e00, #2a2000); border: 2px solid #ffdd00; border-radius: 16px; padding: 24px; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .hero::before { content: '🏍'; font-size: 90px; position: absolute; right: -10px; bottom: -10px; opacity: 0.08; }
+    .hero-label { font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .hero-amt { font-size: 44px; font-weight: 900; color: #ffdd00; }
+    .hero-amt .sym { font-size: 20px; color: #aaa; font-weight: 400; vertical-align: super; }
+    .hero-sub { color: #888; font-size: 13px; margin-top: 6px; }
+    .hero-grid { display: flex; margin-top: 16px; background: #111; border-radius: 10px; overflow: hidden; divide-y: 0; }
+    .hg-cell { flex: 1; padding: 10px 0; text-align: center; border-right: 1px solid #262626; }
+    .hg-cell:last-child { border-right: none; }
+    .hgc-label { font-size: 10px; color: #666; text-transform: uppercase; }
+    .hgc-val { font-size: 15px; font-weight: 800; color: #ffdd00; margin-top: 4px; }
+
+    /* ── Stat Cards ── */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .sc { background: #1a1a1a; border-radius: 12px; padding: 14px; border: 1px solid #2a2a2a; }
+    .sc.hi { border-color: #ffdd00; }
+    .sc .sc-icon { font-size: 20px; margin-bottom: 8px; }
+    .sc .sc-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+    .sc .sc-val { font-size: 20px; font-weight: 800; }
+    .sc .sc-sub { font-size: 11px; color: #666; margin-top: 4px; }
+    .sc .sc-sub.up { color: #22c55e; }
+
+    /* ── Category Breakdown ── */
+    .section-label { font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .cat-strip { background: #1a1a1a; border-radius: 12px; overflow: hidden; margin-bottom: 16px; border: 1px solid #2a2a2a; }
+    .cat-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid #222; font-size: 13px; }
+    .cat-row:last-child { border-bottom: none; }
+    .cr-left { display: flex; align-items: center; gap: 10px; }
+    .cr-icon { width: 32px; height: 32px; border-radius: 8px; background: #262626; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .cr-label { font-weight: 600; color: #ddd; }
+    .cr-count { font-size: 11px; color: #666; margin-top: 2px; }
+    .cr-val { font-size: 14px; font-weight: 800; color: #ffdd00; }
+    .cat-row.total-row { background: #1e1e00; }
+    .cat-row.total-row .cr-label { font-size: 14px; font-weight: 800; color: #fff; }
+    .cat-row.total-row .cr-val { font-size: 16px; }
+
+    /* ── Trip History ── */
+    .trip-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .trip-item { background: #1a1a1a; border-radius: 12px; border: 1px solid #2a2a2a; padding: 14px 16px; }
+    .ti-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .ti-badge { background: #262626; font-size: 11px; font-weight: 700; color: #888; padding: 3px 8px; border-radius: 6px; }
+    .ti-badge.bike { color: #ffdd00; background: #2a2200; }
+    .ti-badge.auto { color: #22c55e; background: #0a2010; }
+    .ti-amt { font-size: 16px; font-weight: 800; color: #ffdd00; }
+    .ti-route { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .route-dots { display: flex; flex-direction: column; align-items: center; padding-top: 6px; gap: 3px; }
+    .rd-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .rd-dot.green { background: #22c55e; }
+    .rd-dot.yellow { background: #ffdd00; }
+    .rd-line { width: 2px; height: 16px; background: #333; }
+    .route-text { flex: 1; }
+    .rt-from, .rt-to { font-size: 13px; font-weight: 600; color: #ddd; }
+    .rt-to { margin-top: 16px; }
+    .ti-meta { display: flex; gap: 12px; font-size: 11px; color: #666; }
+    .ti-meta span { display: flex; align-items: center; gap: 4px; }
+
+    /* ── Payouts ── */
+    .payout-card { background: #1a1a1a; border-radius: 12px; border: 1px solid #2a2a2a; overflow: hidden; }
+    .pc-head { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ffdd00; }
+    .pc-head h3 { font-size: 14px; font-weight: 800; }
+    .pc-head a { font-size: 12px; color: #ffdd00; text-decoration: none; font-weight: 600; }
+    .payout-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid #222; font-size: 13px; }
+    .payout-row:last-child { border-bottom: none; }
+    .por-info .pot-title { font-weight: 700; color: #ddd; }
+    .por-info .pot-date { font-size: 11px; color: #555; margin-top: 3px; }
+    .por-amt { font-size: 14px; font-weight: 700; }
+    .por-amt.cr { color: #22c55e; }
+    .por-amt.db { color: #f87171; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">rapido</div>
+        <div class="logo-sub">Captain Dashboard</div>
+      </div>
+    </div>
+    <div class="online-pill"><div class="od"></div> Online</div>
+  </div>
+
+  <!-- Captain Card -->
+  <div class="captain-card">
+    <div class="av">VR</div>
+    <div>
+      <div class="ca-name" id="partner-name">Vikram Rathore</div>
+      <div class="ca-meta" id="partner-meta">ID: RPD-BG-774918 · <span>Bengaluru</span></div>
+    </div>
+    <div class="ride-type">
+      🏍️
+      <div class="rt-label">BIKE</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab">Home</div>
+    <div class="tab active">Earnings</div>
+    <div class="tab">Trips</div>
+    <div class="tab">Profile</div>
+  </div>
+
+  <div class="content">
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-label">This Week's Earnings</div>
+      <div class="hero-amt">
+        <span class="sym">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="4680">4,680</span>
+      </div>
+      <div class="hero-sub">Apr 07 – Apr 10, 2026 · 86 trips</div>
+      <div class="hero-grid">
+        <div class="hg-cell">
+          <div class="hgc-label">Today</div>
+          <div class="hgc-val">₹<span class="earnings-daily" id="earnings-today" data-amount="1120">1,120</span></div>
+        </div>
+        <div class="hg-cell">
+          <div class="hgc-label">This Month</div>
+          <div class="hgc-val">₹<span class="earnings-monthly" id="earnings-monthly" data-amount="16800">16,800</span></div>
+        </div>
+        <div class="hg-cell">
+          <div class="hgc-label">All Time</div>
+          <div class="hgc-val">₹<span class="earnings-total" id="earnings-total" data-amount="124500">1.24L</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid">
+      <div class="sc hi">
+        <div class="sc-icon">🏍️</div>
+        <div class="sc-label">Trips Today</div>
+        <div class="sc-val" id="trips-today">19</div>
+        <div class="sc-sub up">↑ +4 vs yesterday</div>
+      </div>
+      <div class="sc">
+        <div class="sc-icon">⭐</div>
+        <div class="sc-label">Captain Score</div>
+        <div class="sc-val" id="captain-score">4.79</div>
+        <div class="sc-sub up">Excellent</div>
+      </div>
+      <div class="sc">
+        <div class="sc-icon">📍</div>
+        <div class="sc-label">Avg Distance</div>
+        <div class="sc-val" id="avg-distance">4.1 km</div>
+        <div class="sc-sub">Per trip today</div>
+      </div>
+      <div class="sc">
+        <div class="sc-icon">💵</div>
+        <div class="sc-label">Avg / Trip</div>
+        <div class="sc-val" id="avg-per-trip">₹59</div>
+        <div class="sc-sub">This week</div>
+      </div>
+    </div>
+
+    <!-- Earnings Breakdown by Category -->
+    <div class="section-label">Today's Breakdown</div>
+    <div class="cat-strip">
+      <div class="cat-row">
+        <div class="cr-left">
+          <div class="cr-icon">🏍️</div>
+          <div>
+            <div class="cr-label">Bike Taxi</div>
+            <div class="cr-count">14 trips</div>
+          </div>
+        </div>
+        <div class="cr-val" id="bike-earning" data-amount="755">₹ 755</div>
+      </div>
+      <div class="cat-row">
+        <div class="cr-left">
+          <div class="cr-icon">🛺</div>
+          <div>
+            <div class="cr-label">Auto Taxi</div>
+            <div class="cr-count">5 trips</div>
+          </div>
+        </div>
+        <div class="cr-val" id="auto-earning" data-amount="248">₹ 248</div>
+      </div>
+      <div class="cat-row">
+        <div class="cr-left">
+          <div class="cr-icon">🎯</div>
+          <div>
+            <div class="cr-label">Surge Bonus</div>
+            <div class="cr-count">Peak hours</div>
+          </div>
+        </div>
+        <div class="cr-val" id="surge-earning" data-amount="117">₹ 117</div>
+      </div>
+      <div class="cat-row total-row">
+        <div class="cr-left">
+          <div class="cr-icon" style="background:#2a2200;">💰</div>
+          <div>
+            <div class="cr-label">Total Today</div>
+          </div>
+        </div>
+        <div class="cr-val" id="total-today" data-amount="1120">₹ 1,120</div>
+      </div>
+    </div>
+
+    <!-- Trip History -->
+    <div class="section-label">Recent Trips</div>
+    <div class="trip-list" id="trip-list">
+
+      <div class="trip-item" data-trip-id="RPD-4931088">
+        <div class="ti-top">
+          <div class="ti-badge bike">BIKE TAXI</div>
+          <div class="ti-amt">₹<span class="txn-value" data-amount="72">72</span></div>
+        </div>
+        <div class="ti-route">
+          <div class="route-dots">
+            <div class="rd-dot green"></div>
+            <div class="rd-line"></div>
+            <div class="rd-dot yellow"></div>
+          </div>
+          <div class="route-text">
+            <div class="rt-from">Koramangala 5th Block</div>
+            <div class="rt-to">Indiranagar 100 Ft Rd</div>
+          </div>
+        </div>
+        <div class="ti-meta">
+          <span class="txn-date">📅 Today, 9:55 PM</span>
+          <span>📍 4.3 km</span>
+          <span>⏱ 14 min</span>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="RPD-4930700">
+        <div class="ti-top">
+          <div class="ti-badge bike">BIKE TAXI</div>
+          <div class="ti-amt">₹<span class="txn-value" data-amount="85">85</span></div>
+        </div>
+        <div class="ti-route">
+          <div class="route-dots">
+            <div class="rd-dot green"></div>
+            <div class="rd-line"></div>
+            <div class="rd-dot yellow"></div>
+          </div>
+          <div class="route-text">
+            <div class="rt-from">Silk Board Junction</div>
+            <div class="rt-to">HSR Layout Sector 3</div>
+          </div>
+        </div>
+        <div class="ti-meta">
+          <span class="txn-date">📅 Today, 7:12 PM</span>
+          <span>📍 5.1 km</span>
+          <span>⏱ 19 min</span>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="RPD-4930150">
+        <div class="ti-top">
+          <div class="ti-badge auto">AUTO</div>
+          <div class="ti-amt">₹<span class="txn-value" data-amount="112">112</span></div>
+        </div>
+        <div class="ti-route">
+          <div class="route-dots">
+            <div class="rd-dot green"></div>
+            <div class="rd-line"></div>
+            <div class="rd-dot yellow"></div>
+          </div>
+          <div class="route-text">
+            <div class="rt-from">BTM Layout 2nd Stage</div>
+            <div class="rt-to">MG Road Metro Station</div>
+          </div>
+        </div>
+        <div class="ti-meta">
+          <span class="txn-date">📅 Today, 3:40 PM</span>
+          <span>📍 7.8 km</span>
+          <span>⏱ 27 min</span>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="RPD-4929610">
+        <div class="ti-top">
+          <div class="ti-badge bike">BIKE TAXI</div>
+          <div class="ti-amt">₹<span class="txn-value" data-amount="58">58</span></div>
+        </div>
+        <div class="ti-route">
+          <div class="route-dots">
+            <div class="rd-dot green"></div>
+            <div class="rd-line"></div>
+            <div class="rd-dot yellow"></div>
+          </div>
+          <div class="route-text">
+            <div class="rt-from">Whitefield Signal</div>
+            <div class="rt-to">Marathahalli Bridge</div>
+          </div>
+        </div>
+        <div class="ti-meta">
+          <span class="txn-date">📅 Yesterday, 11:30 PM</span>
+          <span>📍 3.4 km</span>
+          <span>⏱ 11 min</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Payout History -->
+    <div class="payout-card">
+      <div class="pc-head">
+        <h3>Payout History</h3>
+        <a href="#">View All</a>
+      </div>
+      <div id="payout-list">
+        <div class="payout-row" data-payout-id="PAY-20260408">
+          <div class="por-info">
+            <div class="pot-title">Weekly Credit – Bank (ICICI)</div>
+            <div class="pot-date txn-date">Apr 08, 2026</div>
+          </div>
+          <span class="por-amt cr txn-value" data-amount="4680">+₹ 4,680</span>
+        </div>
+        <div class="payout-row" data-payout-id="PAY-20260401">
+          <div class="por-info">
+            <div class="pot-title">Weekly Credit – Bank (ICICI)</div>
+            <div class="pot-date txn-date">Apr 01, 2026</div>
+          </div>
+          <span class="por-amt cr txn-value" data-amount="4310">+₹ 4,310</span>
+        </div>
+        <div class="payout-row" data-payout-id="BONUS-20260328">
+          <div class="por-info">
+            <div class="pot-title">Weekly Streak Bonus (50+ trips)</div>
+            <div class="pot-date txn-date">Mar 28, 2026</div>
+          </div>
+          <span class="por-amt cr txn-value" data-amount="500">+₹ 500</span>
+        </div>
+        <div class="payout-row" data-payout-id="PAY-20260325">
+          <div class="por-info">
+            <div class="pot-title">Weekly Credit – Bank (ICICI)</div>
+            <div class="pot-date txn-date">Mar 25, 2026</div>
+          </div>
+          <span class="por-amt cr txn-value" data-amount="4590">+₹ 4,590</span>
+        </div>
+        <div class="payout-row" data-payout-id="DED-20260320">
+          <div class="por-info">
+            <div class="pot-title">Cancellation Penalty (3 trips)</div>
+            <div class="pot-date txn-date">Mar 20, 2026</div>
+          </div>
+          <span class="por-amt db txn-value" data-amount="-60">-₹ 60</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

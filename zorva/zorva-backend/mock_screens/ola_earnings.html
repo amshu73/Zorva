@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ola Driver – Earnings &amp; Trips</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f4f5f7; color: #1a1a2e; font-family: "Inter", "Segoe UI", sans-serif; }
+
+    /* ── Top Header ── */
+    .header { background: linear-gradient(135deg, #06d6a0, #0096c7); padding: 0 0 0 0; }
+    .header-inner { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+    .logo-row { display: flex; align-items: center; gap: 10px; }
+    .ola-logo { font-size: 30px; font-weight: 900; color: #fff; letter-spacing: -1px; }
+    .ola-logo span { color: #ffe55c; }
+    .driver-badge-group { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .driver-top-name { font-size: 14px; font-weight: 700; color: #fff; }
+    .level-badge { background: #ffe55c; color: #1a1a2e; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; letter-spacing: 0.5px; }
+
+    /* ── Profile Strip ── */
+    .profile-strip { background: rgba(0,0,0,0.15); padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+    .profile-avatar { width: 52px; height: 52px; border-radius: 50%; background: #ffe55c; color: #1a1a2e; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .profile-details { flex: 1; }
+    .profile-details .pd-name { font-size: 16px; font-weight: 700; color: #fff; }
+    .profile-details .pd-meta { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+    .profile-rating { text-align: center; background: rgba(255,255,255,0.15); border-radius: 10px; padding: 8px 14px; }
+    .profile-rating .pr-val { font-size: 22px; font-weight: 800; color: #ffe55c; }
+    .profile-rating .pr-label { font-size: 10px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+
+    /* ── Nav Tabs ── */
+    .nav-tabs { background: #fff; display: flex; border-bottom: 2px solid #e8eaed; }
+    .nav-tab { flex: 1; text-align: center; padding: 13px 0; font-size: 13px; font-weight: 600; color: #6b7280; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .nav-tab.active { color: #06d6a0; border-bottom-color: #06d6a0; }
+
+    /* ── Content ── */
+    .content { padding: 18px; max-width: 480px; margin: 0 auto; }
+
+    /* ── Earnings Toggle ── */
+    .earnings-toggle { display: flex; background: #fff; border-radius: 12px; border: 1px solid #e8eaed; overflow: hidden; margin-bottom: 16px; }
+    .et-btn { flex: 1; text-align: center; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; color: #6b7280; }
+    .et-btn.active { background: #06d6a0; color: #fff; border-radius: 12px; }
+
+    /* ── Earnings Hero ── */
+    .earnings-hero { background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 16px; padding: 24px; color: #fff; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .earnings-hero::before { content: ''; position: absolute; width: 200px; height: 200px; background: rgba(6,214,160,0.1); border-radius: 50%; right: -60px; top: -60px; }
+    .earnings-hero .eh-label { font-size: 12px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .earnings-hero .eh-amount { font-size: 46px; font-weight: 900; color: #fff; }
+    .earnings-hero .eh-amount .rupee { font-size: 24px; font-weight: 400; color: rgba(255,255,255,0.7); vertical-align: super; }
+    .earnings-hero .eh-change { font-size: 13px; color: #06d6a0; margin-top: 6px; }
+    .eh-breakdown { display: flex; gap: 0; margin-top: 18px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+    .ebd-item { flex: 1; padding: 10px 0; text-align: center; border-right: 1px solid rgba(255,255,255,0.1); }
+    .ebd-item:last-child { border-right: none; }
+    .ebd-item .ebd-label { font-size: 10px; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.5px; }
+    .ebd-item .ebd-val { font-size: 16px; font-weight: 700; color: #fff; margin-top: 4px; }
+
+    /* ── Income Cards ── */
+    .income-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .income-card { background: #fff; border-radius: 12px; border: 2px solid #e8eaed; padding: 16px; }
+    .income-card.highlighted { border-color: #06d6a0; background: #f0fdf9; }
+    .ic-icon { font-size: 24px; margin-bottom: 8px; }
+    .ic-label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px; }
+    .ic-value { font-size: 22px; font-weight: 800; color: #1a1a2e; }
+    .ic-value .rupee { font-size: 12px; font-weight: 500; }
+    .ic-sub { font-size: 11px; color: #6b7280; margin-top: 4px; }
+    .ic-sub.green { color: #06d6a0; }
+
+    /* ── Trip History ── */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-header h2 { font-size: 15px; font-weight: 700; }
+    .section-header a { font-size: 12px; color: #06d6a0; text-decoration: none; font-weight: 600; }
+    .trip-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .trip-item { background: #fff; border-radius: 12px; border: 1px solid #e8eaed; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+    .trip-type-icon { width: 42px; height: 42px; border-radius: 50%; background: #f0fdf9; border: 2px solid #06d6a0; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .trip-info { flex: 1; }
+    .trip-info .ti-title { font-size: 13px; font-weight: 700; }
+    .trip-info .ti-route { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .trip-info .ti-date { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .trip-right { text-align: right; flex-shrink: 0; }
+    .trip-right .tr-amount { font-size: 15px; font-weight: 800; color: #1a1a2e; }
+    .trip-right .tr-amount .rupee { font-size: 11px; }
+    .trip-right .tr-km { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .trip-tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-top: 4px; }
+    .trip-tag.surge { background: #fff7e0; color: #d97706; }
+    .trip-tag.bonus { background: #f0fdf9; color: #06d6a0; }
+    .trip-tag.cancelled { background: #fde8e8; color: #e74c3c; }
+
+    /* ── Weekly Summary ── */
+    .weekly-summary { background: #fff; border-radius: 12px; border: 1px solid #e8eaed; overflow: hidden; margin-bottom: 20px; }
+    .ws-header { padding: 14px 16px; background: #1a1a2e; color: #fff; font-size: 14px; font-weight: 700; }
+    .ws-row { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #f4f5f7; font-size: 13px; }
+    .ws-row:last-child { border-bottom: none; }
+    .ws-label { color: #6b7280; }
+    .ws-val { font-weight: 700; }
+    .ws-val.accent { color: #06d6a0; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-inner">
+      <div class="logo-row">
+        <div class="ola-logo">ol<span>a</span></div>
+      </div>
+      <div class="driver-badge-group">
+        <div class="driver-top-name" id="driver-name-header">Suresh Nair</div>
+        <span class="level-badge">GOLD DRIVER</span>
+      </div>
+    </div>
+    <div class="profile-strip">
+      <div class="profile-avatar">SN</div>
+      <div class="profile-details">
+        <div class="pd-name" id="driver-fullname">Suresh Nair</div>
+        <div class="pd-meta" id="driver-meta">OLA Select · Bangalore · ID: OLA-KA-102938</div>
+        <div class="pd-meta">Honda Amaze · KA-05-MX-4421</div>
+      </div>
+      <div class="profile-rating">
+        <div class="pr-val" id="driver-rating">4.87</div>
+        <div class="pr-label">Stars</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav Tabs -->
+  <div class="nav-tabs">
+    <div class="nav-tab">Home</div>
+    <div class="nav-tab active">Earnings</div>
+    <div class="nav-tab">Trips</div>
+    <div class="nav-tab">More</div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Earnings Period Toggle -->
+    <div class="earnings-toggle">
+      <div class="et-btn">Today</div>
+      <div class="et-btn active">This Week</div>
+      <div class="et-btn">This Month</div>
+      <div class="et-btn">Yearly</div>
+    </div>
+
+    <!-- Earnings Hero -->
+    <div class="earnings-hero">
+      <div class="eh-label">Earnings – This Week</div>
+      <div class="eh-amount">
+        <span class="rupee">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="5640">5,640</span>
+      </div>
+      <div class="eh-change">↑ +14% vs last week · 62 trips</div>
+      <div class="eh-breakdown">
+        <div class="ebd-item">
+          <div class="ebd-label">Fare</div>
+          <div class="ebd-val">₹<span id="fare-earnings" data-amount="4800">4,800</span></div>
+        </div>
+        <div class="ebd-item">
+          <div class="ebd-label">Surge</div>
+          <div class="ebd-val">₹<span id="surge-earnings" data-amount="540">540</span></div>
+        </div>
+        <div class="ebd-item">
+          <div class="ebd-label">Tips</div>
+          <div class="ebd-val">₹<span id="tips-earnings" data-amount="300">300</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Income Cards -->
+    <div class="income-cards">
+      <div class="income-card">
+        <div class="ic-icon">📅</div>
+        <div class="ic-label">Today</div>
+        <div class="ic-value"><span class="rupee">₹</span><span class="earnings-daily" id="earnings-today" data-amount="1180">1,180</span></div>
+        <div class="ic-sub green">12 trips completed</div>
+      </div>
+      <div class="income-card highlighted">
+        <div class="ic-icon">🗓️</div>
+        <div class="ic-label">This Month</div>
+        <div class="ic-value"><span class="rupee">₹</span><span class="earnings-monthly" id="earnings-monthly" data-amount="19400">19,400</span></div>
+        <div class="ic-sub green">↑ +₹2,100 vs last month</div>
+      </div>
+      <div class="income-card">
+        <div class="ic-icon">🏆</div>
+        <div class="ic-label">All Time</div>
+        <div class="ic-value"><span class="rupee">₹</span><span class="earnings-total" id="earnings-total" data-amount="201600">2,01,600</span></div>
+        <div class="ic-sub">Since Mar 2022</div>
+      </div>
+      <div class="income-card">
+        <div class="ic-icon">⭐</div>
+        <div class="ic-label">Incentives</div>
+        <div class="ic-value"><span class="rupee">₹</span><span id="incentives-total" data-amount="1200">1,200</span></div>
+        <div class="ic-sub green">This month</div>
+      </div>
+    </div>
+
+    <!-- Recent Trips -->
+    <div class="section-header">
+      <h2>Recent Trips</h2>
+      <a href="#">View All</a>
+    </div>
+    <div class="trip-list" id="trip-list">
+
+      <div class="trip-item" data-trip-id="OLA-T-9482041">
+        <div class="trip-type-icon">🚗</div>
+        <div class="trip-info">
+          <div class="ti-title">OLA Select</div>
+          <div class="ti-route">Koramangala → Whitefield</div>
+          <div class="ti-date txn-date">Today, 9:18 PM</div>
+          <span class="trip-tag surge">Surge 1.4x</span>
+        </div>
+        <div class="trip-right">
+          <div class="tr-amount"><span class="rupee">₹</span><span class="txn-value" data-amount="280">280</span></div>
+          <div class="tr-km">18.2 km</div>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="OLA-T-9481888">
+        <div class="trip-type-icon">🚗</div>
+        <div class="trip-info">
+          <div class="ti-title">OLA Micro</div>
+          <div class="ti-route">Indiranagar → HSR Layout</div>
+          <div class="ti-date txn-date">Today, 6:45 PM</div>
+        </div>
+        <div class="trip-right">
+          <div class="tr-amount"><span class="rupee">₹</span><span class="txn-value" data-amount="120">120</span></div>
+          <div class="tr-km">7.4 km</div>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="OLA-T-9481520">
+        <div class="trip-type-icon">🚗</div>
+        <div class="trip-info">
+          <div class="ti-title">OLA Prime Sedan</div>
+          <div class="ti-route">MG Road → Airport</div>
+          <div class="ti-date txn-date">Today, 3:20 PM</div>
+          <span class="trip-tag bonus">Tip +₹ 50</span>
+        </div>
+        <div class="trip-right">
+          <div class="tr-amount"><span class="rupee">₹</span><span class="txn-value" data-amount="420">420</span></div>
+          <div class="tr-km">32.1 km</div>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="OLA-T-9480901">
+        <div class="trip-type-icon">🚗</div>
+        <div class="trip-info">
+          <div class="ti-title">OLA Micro</div>
+          <div class="ti-route">Jayanagar → BTM Layout</div>
+          <div class="ti-date txn-date">Yesterday, 11:10 PM</div>
+          <span class="trip-tag cancelled">Cancelled by rider</span>
+        </div>
+        <div class="trip-right">
+          <div class="tr-amount"><span class="rupee">₹</span><span class="txn-value" data-amount="30">30</span></div>
+          <div class="tr-km">0.5 km</div>
+        </div>
+      </div>
+
+      <div class="trip-item" data-trip-id="OLA-T-9480750">
+        <div class="trip-type-icon">🚗</div>
+        <div class="trip-info">
+          <div class="ti-title">OLA Select</div>
+          <div class="ti-route">Electronic City → Silk Board</div>
+          <div class="ti-date txn-date">Yesterday, 8:30 PM</div>
+          <span class="trip-tag surge">Surge 1.2x</span>
+        </div>
+        <div class="trip-right">
+          <div class="tr-amount"><span class="rupee">₹</span><span class="txn-value" data-amount="196">196</span></div>
+          <div class="tr-km">14.8 km</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Weekly Summary -->
+    <div class="weekly-summary">
+      <div class="ws-header">📊 This Week at a Glance</div>
+      <div class="ws-row"><span class="ws-label">Total Trips</span><span class="ws-val" id="total-trips">62</span></div>
+      <div class="ws-row"><span class="ws-label">Online Hours</span><span class="ws-val" id="online-hours">46 hrs</span></div>
+      <div class="ws-row"><span class="ws-label">Avg. Fare / Trip</span><span class="ws-val" id="avg-fare">₹ 90.97</span></div>
+      <div class="ws-row"><span class="ws-label">Acceptance Rate</span><span class="ws-val accent" id="acceptance-rate">91%</span></div>
+      <div class="ws-row"><span class="ws-label">Cancellation Rate</span><span class="ws-val" id="cancellation-rate">4%</span></div>
+      <div class="ws-row"><span class="ws-label">Bonus Earned</span><span class="ws-val accent" id="bonus-earned">₹ 1,200</span></div>
+      <div class="ws-row" style="background:#f0fdf9;">
+        <span class="ws-label" style="font-weight:700;">Net Earnings</span>
+        <span class="ws-val accent" style="font-size:16px;" id="net-weekly-earnings" data-amount="5640">₹ 5,640</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

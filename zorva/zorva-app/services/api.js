@@ -45,7 +45,11 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (error.response?.status === 401) {
-      await AsyncStorage.multiRemove(["zorva_token", "zorva_worker"]);
+      // Don't clear storage for local demo tokens (they're offline-safe)
+      const token = await AsyncStorage.getItem("zorva_token");
+      if (!token?.startsWith("local-demo-token-")) {
+        await AsyncStorage.multiRemove(["zorva_token", "zorva_worker"]);
+      }
     }
     return Promise.reject(error);
   }

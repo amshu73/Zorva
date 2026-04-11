@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Porter – Driver Partner Earnings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f4f6fa; color: #1c1c2e; font-family: "Inter", "Segoe UI", Arial, sans-serif; }
+
+    /* ── Header ── */
+    .header { background: #1c1c2e; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+    .logo-row { display: flex; align-items: center; gap: 10px; }
+    .p-logo { background: #ff5722; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .p-name { font-size: 24px; font-weight: 900; color: #fff; letter-spacing: -0.5px; }
+    .p-sub { font-size: 11px; color: #888; margin-top: 1px; }
+    .avail-pill { background: #22c55e; color: #fff; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 20px; display: flex; align-items: center; gap: 5px; }
+    .a-dot { width: 6px; height: 6px; background: #fff; border-radius: 50%; }
+
+    /* ── Driver Card ── */
+    .driver-card { background: #1c1c2e; padding: 14px 20px 18px; display: flex; align-items: center; gap: 14px; position: relative; }
+    .driver-card::after { content: ''; position: absolute; bottom: 0; left: 20px; right: 20px; height: 1px; background: #2c2c40; }
+    .dc-av { width: 52px; height: 52px; border-radius: 50%; background: #ff5722; color: #fff; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dc-name { font-size: 16px; font-weight: 800; color: #fff; }
+    .dc-meta { font-size: 12px; color: #888; margin-top: 3px; }
+    .dc-meta span { color: #ff5722; }
+    .vehicle-box { margin-left: auto; background: #2c2c40; border-radius: 10px; padding: 8px 12px; text-align: center; }
+    .vb-icon { font-size: 24px; }
+    .vb-label { font-size: 10px; color: #ff5722; font-weight: 700; margin-top: 3px; }
+
+    /* ── Nav ── */
+    .tabs { display: flex; background: #1c1c2e; border-top: 1px solid #2c2c40; }
+    .tab { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; font-weight: 600; color: #555; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab.active { color: #ff5722; border-bottom-color: #ff5722; }
+
+    /* ── Content ── */
+    .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+    /* ── Hero ── */
+    .hero { background: linear-gradient(135deg, #ff5722, #e64a19); border-radius: 16px; padding: 24px; color: #fff; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .hero::after { content: '🚛'; font-size: 90px; position: absolute; right: -10px; bottom: -10px; opacity: 0.1; }
+    .hero-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; margin-bottom: 6px; }
+    .hero-val { font-size: 46px; font-weight: 900; }
+    .hero-val .sym { font-size: 22px; font-weight: 400; opacity: 0.7; vertical-align: super; }
+    .hero-desc { font-size: 13px; opacity: 0.75; margin-top: 6px; }
+    .hero-pills { display: flex; gap: 10px; margin-top: 16px; }
+    .hp { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 14px; flex: 1; text-align: center; backdrop-filter: blur(4px); }
+    .hp-label { font-size: 10px; opacity: 0.7; text-transform: uppercase; }
+    .hp-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
+
+    /* ── Info Grid ── */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .ig { background: #fff; border-radius: 12px; padding: 14px; border: 1px solid #e5e7eb; }
+    .ig.hi { border-left: 4px solid #ff5722; }
+    .ig-icon { font-size: 22px; margin-bottom: 8px; }
+    .ig-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .ig-val { font-size: 20px; font-weight: 800; }
+    .ig-sub { font-size: 11px; color: #888; margin-top: 4px; }
+    .ig-sub.g { color: #16a34a; }
+
+    /* ── Breakdown ── */
+    .sec-title { font-size: 14px; font-weight: 800; color: #1c1c2e; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .breakdown-card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; margin-bottom: 16px; }
+    .bk-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+    .bk-row:last-child { border-bottom: none; }
+    .bk-label { color: #555; display: flex; align-items: center; gap: 8px; }
+    .bk-label .bk-icon { width: 28px; height: 28px; border-radius: 7px; background: #fff4f0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .bk-val { font-weight: 800; color: #ff5722; }
+    .bk-val.green { color: #16a34a; }
+    .bk-row.total { background: #fff4f0; border-top: 2px solid #ff5722; }
+    .bk-row.total .bk-label-text { font-weight: 800; font-size: 15px; color: #1c1c2e; }
+    .bk-row.total .bk-val { font-size: 18px; }
+
+    /* ── Trip List ── */
+    .trip-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .tl-item { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 14px 16px; }
+    .tl-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .tl-type { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+    .tl-type.mini { background: #fff4f0; color: #ff5722; }
+    .tl-type.tata { background: #e0f2fe; color: #0369a1; }
+    .tl-type.bike { background: #f0fdf4; color: #15803d; }
+    .tl-amt { font-size: 16px; font-weight: 800; color: #1c1c2e; }
+    .tl-route { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .route-col { display: flex; flex-direction: column; align-items: center; padding-top: 5px; gap: 3px; }
+    .rc-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .rc-dot.s { background: #16a34a; }
+    .rc-dot.e { background: #ff5722; }
+    .rc-line { width: 2px; height: 18px; background: #e5e7eb; }
+    .route-txt { flex: 1; }
+    .rta, .rtb { font-size: 13px; font-weight: 600; color: #1c1c2e; }
+    .rtb { margin-top: 18px; }
+    .tl-meta { display: flex; gap: 12px; font-size: 11px; color: #888; }
+
+    /* ── Payouts ── */
+    .payout-box { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; }
+    .pb-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 2px solid #ff5722; }
+    .pb-head h3 { font-size: 14px; font-weight: 800; }
+    .pb-head a { font-size: 12px; color: #ff5722; font-weight: 600; text-decoration: none; }
+    .pr { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+    .pr:last-child { border-bottom: none; }
+    .pr-info .pr-title { font-weight: 700; }
+    .pr-info .pr-date { font-size: 11px; color: #888; margin-top: 2px; }
+    .pr-amt { font-size: 14px; font-weight: 700; }
+    .pr-amt.cr { color: #16a34a; }
+    .pr-amt.db { color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="p-logo">📦</div>
+      <div>
+        <div class="p-name">Porter</div>
+        <div class="p-sub">Driver Partner Portal</div>
+      </div>
+    </div>
+    <div class="avail-pill"><div class="a-dot"></div>Available</div>
+  </div>
+
+  <!-- Driver Card -->
+  <div class="driver-card">
+    <div class="dc-av">PM</div>
+    <div>
+      <div class="dc-name" id="partner-name">Pratap Maurya</div>
+      <div class="dc-meta" id="partner-meta">ID: PRT-MH-332901 · <span>Mumbai</span></div>
+    </div>
+    <div class="vehicle-box">
+      <div class="vb-icon">🚛</div>
+      <div class="vb-label">MINI TRUCK</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab">Home</div>
+    <div class="tab active">Earnings</div>
+    <div class="tab">Loads</div>
+    <div class="tab">Profile</div>
+  </div>
+
+  <div class="content">
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-lbl">This Week's Earnings</div>
+      <div class="hero-val">
+        <span class="sym">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="7840">7,840</span>
+      </div>
+      <div class="hero-desc">Apr 07 – Apr 10, 2026 · 18 loads completed</div>
+      <div class="hero-pills">
+        <div class="hp">
+          <div class="hp-label">Today</div>
+          <div class="hp-val">₹<span class="earnings-daily" id="earnings-today" data-amount="2280">2,280</span></div>
+        </div>
+        <div class="hp">
+          <div class="hp-label">This Month</div>
+          <div class="hp-val">₹<span class="earnings-monthly" id="earnings-monthly" data-amount="28600">28,600</span></div>
+        </div>
+        <div class="hp">
+          <div class="hp-label">All Time</div>
+          <div class="hp-val">₹<span class="earnings-total" id="earnings-total" data-amount="215000">2.15L</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Grid -->
+    <div class="info-grid">
+      <div class="ig hi">
+        <div class="ig-icon">📦</div>
+        <div class="ig-label">Loads Today</div>
+        <div class="ig-val" id="loads-today">5</div>
+        <div class="ig-sub g">↑ +1 vs yesterday</div>
+      </div>
+      <div class="ig">
+        <div class="ig-icon">⭐</div>
+        <div class="ig-label">Rating</div>
+        <div class="ig-val" id="partner-rating">4.85</div>
+        <div class="ig-sub g">Very Good</div>
+      </div>
+      <div class="ig">
+        <div class="ig-icon">📍</div>
+        <div class="ig-label">Distance Today</div>
+        <div class="ig-val" id="distance-today">62 km</div>
+        <div class="ig-sub">5 loads</div>
+      </div>
+      <div class="ig">
+        <div class="ig-icon">💰</div>
+        <div class="ig-label">Avg / Load</div>
+        <div class="ig-val" id="avg-per-load">₹456</div>
+        <div class="ig-sub">This week</div>
+      </div>
+    </div>
+
+    <!-- Breakdown -->
+    <div class="sec-title">Today's Breakdown</div>
+    <div class="breakdown-card">
+      <div class="bk-row">
+        <div class="bk-label">
+          <div class="bk-icon">🚛</div>
+          <span>Load Fare</span>
+        </div>
+        <div class="bk-val" id="load-fare" data-amount="1740">₹ 1,740</div>
+      </div>
+      <div class="bk-row">
+        <div class="bk-label">
+          <div class="bk-icon">🏔️</div>
+          <span>Heavy Load Surcharge</span>
+        </div>
+        <div class="bk-val green" id="heavy-surcharge" data-amount="320">₹ 320</div>
+      </div>
+      <div class="bk-row">
+        <div class="bk-label">
+          <div class="bk-icon">🌙</div>
+          <span>Night Shift Bonus</span>
+        </div>
+        <div class="bk-val green" id="night-bonus" data-amount="220">₹ 220</div>
+      </div>
+      <div class="bk-row total">
+        <div class="bk-label bk-label-text">Total Today</div>
+        <div class="bk-val" id="total-today" data-amount="2280">₹ 2,280</div>
+      </div>
+    </div>
+
+    <!-- Trip/Load History -->
+    <div class="sec-title">Recent Loads</div>
+    <div class="trip-list" id="load-list">
+
+      <div class="tl-item" data-load-id="PRT-9820441">
+        <div class="tl-top">
+          <div class="tl-type mini">🚛 Mini Truck</div>
+          <div class="tl-amt">₹<span class="txn-value" data-amount="680">680</span></div>
+        </div>
+        <div class="tl-route">
+          <div class="route-col">
+            <div class="rc-dot s"></div>
+            <div class="rc-line"></div>
+            <div class="rc-dot e"></div>
+          </div>
+          <div class="route-txt">
+            <div class="rta">Bhiwandi Warehouse Complex</div>
+            <div class="rtb">Andheri West, Mumbai</div>
+          </div>
+        </div>
+        <div class="tl-meta">
+          <span class="txn-date">📅 Today, 8:45 PM</span>
+          <span>📍 22 km</span>
+          <span>⚖️ 420 kg</span>
+        </div>
+      </div>
+
+      <div class="tl-item" data-load-id="PRT-9820110">
+        <div class="tl-top">
+          <div class="tl-type tata">🚐 Tata Ace</div>
+          <div class="tl-amt">₹<span class="txn-value" data-amount="540">540</span></div>
+        </div>
+        <div class="tl-route">
+          <div class="route-col">
+            <div class="rc-dot s"></div>
+            <div class="rc-line"></div>
+            <div class="rc-dot e"></div>
+          </div>
+          <div class="route-txt">
+            <div class="rta">Kurla Market, Mumbai</div>
+            <div class="rtb">Powai Industrial Area</div>
+          </div>
+        </div>
+        <div class="tl-meta">
+          <span class="txn-date">📅 Today, 5:00 PM</span>
+          <span>📍 14 km</span>
+          <span>⚖️ 310 kg</span>
+        </div>
+      </div>
+
+      <div class="tl-item" data-load-id="PRT-9819505">
+        <div class="tl-top">
+          <div class="tl-type bike">🛵 2-Wheeler</div>
+          <div class="tl-amt">₹<span class="txn-value" data-amount="210">210</span></div>
+        </div>
+        <div class="tl-route">
+          <div class="route-col">
+            <div class="rc-dot s"></div>
+            <div class="rc-line"></div>
+            <div class="rc-dot e"></div>
+          </div>
+          <div class="route-txt">
+            <div class="rta">Dadar, Mumbai</div>
+            <div class="rtb">Parel Village, Mumbai</div>
+          </div>
+        </div>
+        <div class="tl-meta">
+          <span class="txn-date">📅 Today, 2:15 PM</span>
+          <span>📍 5 km</span>
+          <span>⚖️ 35 kg</span>
+        </div>
+      </div>
+
+      <div class="tl-item" data-load-id="PRT-9818900">
+        <div class="tl-top">
+          <div class="tl-type mini">🚛 Mini Truck</div>
+          <div class="tl-amt">₹<span class="txn-value" data-amount="850">850</span></div>
+        </div>
+        <div class="tl-route">
+          <div class="route-col">
+            <div class="rc-dot s"></div>
+            <div class="rc-line"></div>
+            <div class="rc-dot e"></div>
+          </div>
+          <div class="route-txt">
+            <div class="rta">APMC Market, Navi Mumbai</div>
+            <div class="rtb">Goregaon MIDC</div>
+          </div>
+        </div>
+        <div class="tl-meta">
+          <span class="txn-date">📅 Yesterday, 9:30 AM</span>
+          <span>📍 28 km</span>
+          <span>⚖️ 680 kg</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Payout History -->
+    <div class="payout-box">
+      <div class="pb-head">
+        <h3>Payout History</h3>
+        <a href="#">View All</a>
+      </div>
+      <div id="payout-list">
+        <div class="pr" data-payout-id="PAY-20260408">
+          <div class="pr-info">
+            <div class="pr-title">Weekly Credit – Bank (SBI)</div>
+            <div class="pr-date txn-date">Apr 08, 2026</div>
+          </div>
+          <span class="pr-amt cr txn-value" data-amount="7840">+₹ 7,840</span>
+        </div>
+        <div class="pr" data-payout-id="PAY-20260401">
+          <div class="pr-info">
+            <div class="pr-title">Weekly Credit – Bank (SBI)</div>
+            <div class="pr-date txn-date">Apr 01, 2026</div>
+          </div>
+          <span class="pr-amt cr txn-value" data-amount="7120">+₹ 7,120</span>
+        </div>
+        <div class="pr" data-payout-id="BONUS-20260328">
+          <div class="pr-info">
+            <div class="pr-title">Heavy Load Monthly Incentive</div>
+            <div class="pr-date txn-date">Mar 28, 2026</div>
+          </div>
+          <span class="pr-amt cr txn-value" data-amount="1000">+₹ 1,000</span>
+        </div>
+        <div class="pr" data-payout-id="PAY-20260325">
+          <div class="pr-info">
+            <div class="pr-title">Weekly Credit – Bank (SBI)</div>
+            <div class="pr-date txn-date">Mar 25, 2026</div>
+          </div>
+          <span class="pr-amt cr txn-value" data-amount="6950">+₹ 6,950</span>
+        </div>
+        <div class="pr" data-payout-id="DED-20260318">
+          <div class="pr-info">
+            <div class="pr-title">Load Cancellation Penalty</div>
+            <div class="pr-date txn-date">Mar 18, 2026</div>
+          </div>
+          <span class="pr-amt db txn-value" data-amount="-120">-₹ 120</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

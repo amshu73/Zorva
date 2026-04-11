@@ -6,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
 from models import Worker
-from schemas import APIResponse, FCMTokenUpdate, LoginOTPVerify, WorkerLogin, WorkerPublic, WorkerRegister
+from schemas import APIResponse, FCMTokenUpdate, GoogleSignIn, LoginOTPVerify, WorkerLogin, WorkerPublic, WorkerRegister
 from services.analytics import fetch_latest_gigscore
-from services.auth import create_access_token, hash_password, verify_password
+from services.auth import create_access_token, hash_password, verify_password, verify_google_token
 from services.common import error_response, success_response
 from services.dependencies import get_current_worker
 from services.otp import create_login_otp_session, sync_worker_identity, verify_login_otp_session
@@ -20,15 +20,25 @@ router = APIRouter(tags=["auth"])
 @router.post("/register", response_model=APIResponse)
 async def register(payload: WorkerRegister, db: AsyncSession = Depends(get_db)):
     normalized_phone = payload.phone if payload.phone.startswith("+91") else f"+91-{payload.phone[-10:]}"
-    existing = await db.execute(select(Worker).where((Worker.phone == normalized_phone) | (Worker.email == payload.email)))
+    normalized_email = payload.email.lower().strip()
+    
+    # Check for existing worker
+    existing = await db.execute(
+        select(Worker).where(
+            (Worker.phone == normalized_phone) | 
+            (Worker.email.ilike(normalized_email))
+        )
+    )
     if existing.scalar_one_or_none():
-        raise error_response("Worker already exists with this phone or email")
+        raise error_response("Worker already exists with this phone or email", code=409)
+    
     worker = Worker(
         name=payload.name,
         phone=normalized_phone,
-        email=payload.email,
+        email=normalized_email,
         password_hash=hash_password(payload.password),
         platforms=payload.platforms,
+        gender=payload.gender,
     )
     db.add(worker)
     await db.commit()
@@ -85,6 +95,81 @@ async def verify_login_otp(payload: LoginOTPVerify, db: AsyncSession = Depends(g
             "gigscore": latest_score.score if latest_score else 0,
         },
         "Login verified successfully",
+    )
+
+
+@router.post("/google-signin", response_model=APIResponse)
+async def google_signin(payload: GoogleSignIn, db: AsyncSession = Depends(get_db)):
+    """Sign in or register with Google ID token"""
+    # Verify Google token
+    google_claims = await verify_google_token(payload.google_id_token)
+    if not google_claims:
+        raise error_response("Invalid Google token", code=401)
+    
+    google_id = google_claims.get("user_id")
+    email = google_claims.get("email")
+    
+    if not google_id or not email:
+        raise error_response("Google token missing required fields", code=400)
+    
+    # Check if worker exists by Google ID
+    result = await db.execute(select(Worker).where(Worker.google_id == google_id))
+    worker = result.scalar_one_or_none()
+    
+    if worker:
+        # Existing Google user - login
+        token = create_access_token(worker.id)
+        latest_score = await fetch_latest_gigscore(db, worker.id)
+        sync_worker_identity(worker, last_login_at=datetime.now(timezone.utc).isoformat())
+        return success_response(
+            {
+                "token": token,
+                "worker_id": str(worker.id),
+                "name": worker.name,
+                "gigscore": latest_score.score if latest_score else 0,
+            },
+            "Google login successful",
+        )
+    
+    # Check if email exists (potential account linking)
+    email_result = await db.execute(select(Worker).where(Worker.email == email))
+    existing_email = email_result.scalar_one_or_none()
+    if existing_email:
+        raise error_response("Email already registered. Please login with phone and password.", code=409)
+    
+    # Create new worker via Google sign-up
+    name = payload.name or google_claims.get("name") or "Zorva Worker"
+    
+    # Generate a dummy phone number for Google-only users (can be updated later)
+    dummy_phone = f"+91-{google_id[-10:]}" if len(google_id) >= 10 else "+91-0000000000"
+    
+    # Check if dummy phone exists
+    phone_result = await db.execute(select(Worker).where(Worker.phone == dummy_phone))
+    if phone_result.scalar_one_or_none():
+        dummy_phone = f"+91-{int(google_id[:10])}"
+    
+    worker = Worker(
+        name=name,
+        phone=dummy_phone,
+        email=email,
+        password_hash=hash_password(google_id),  # Use google_id as password (won't be used for login)
+        google_id=google_id,
+        platforms=["swiggy"],
+    )
+    db.add(worker)
+    await db.commit()
+    await db.refresh(worker)
+    sync_worker_identity(worker)
+    
+    token = create_access_token(worker.id)
+    return success_response(
+        {
+            "token": token,
+            "worker_id": str(worker.id),
+            "name": worker.name,
+            "gigscore": 0,
+        },
+        "Google registration successful",
     )
 
 

@@ -1,9 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
-import { COLORS } from "../config";
+import * as WebBrowser from "expo-web-browser";
+import * as Google from "expo-auth-session/providers/google";
+import { COLORS, GOOGLE_AUTH_CONFIG, isGoogleAuthConfigured } from "../config";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { handleApiError } from "../services/api";
-import { hydrateWorkerSession, loginWorker, saveSession, verifyLoginOtp } from "../services/auth";
+import { googleSignInWithIdToken, hydrateWorkerSession, loginWorker, saveSession, verifyLoginOtp } from "../services/auth";
+
+// Configure web browser for OAuth
+if (Platform.OS === "web") {
+  WebBrowser.maybeCompleteAuthSession();
+}
 
 export default function LoginScreenOtp({ navigation, onSignedIn }) {
   const [phone, setPhone] = useState("9876543210");
@@ -11,8 +18,76 @@ export default function LoginScreenOtp({ navigation, onSignedIn }) {
   const [otpCode, setOtpCode] = useState("");
   const [requestState, setRequestState] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [googleAuthEnabled, setGoogleAuthEnabled] = useState(false);
+
+  // Set up Google Auth Request
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    clientId: GOOGLE_AUTH_CONFIG.webClientId,
+    androidClientId: GOOGLE_AUTH_CONFIG.androidClientId || undefined,
+    iosClientId: GOOGLE_AUTH_CONFIG.iosClientId || undefined,
+    scopes: GOOGLE_AUTH_CONFIG.scopes,
+  });
+
+  // Monitor Google Auth Response
+  useEffect(() => {
+    if (response?.type === "success") {
+      handleGoogleAuthSuccess(response.params.id_token);
+    } else if (response?.type === "error") {
+      setError("Google sign-in was cancelled or failed.");
+      setGoogleLoading(false);
+    }
+  }, [response]);
+
+  // DISABLED: Google Auth causing authorization errors - use OTP only
+  useEffect(() => {
+    setGoogleAuthEnabled(false);
+  }, []);
+
+  const handleGoogleAuthSuccess = async (idToken) => {
+    setGoogleLoading(true);
+    setError("");
+    try {
+      const result = await googleSignInWithIdToken(idToken);
+      const fallbackWorker = {
+        worker_id: result.data.worker_id,
+        name: result.data.name,
+        phone: result.data.phone || "",
+        email: result.data.email || "",
+        gigscore: result.data.gigscore || 0,
+        platforms: result.data.platforms || [],
+        demo_profile: result.data.demo_profile,
+      };
+      
+      const sessionWorker = await hydrateWorkerSession(result.data.token, fallbackWorker);
+      await saveSession(result.data.token, sessionWorker);
+      await onSignedIn?.();
+    } catch (err) {
+      setError(handleApiError(err));
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!googleAuthEnabled) {
+      setError("Google authentication is not configured for this app.");
+      return;
+    }
+    setGoogleLoading(true);
+    setError("");
+    try {
+      const result = await promptAsync();
+      if (result?.type !== "success") {
+        setGoogleLoading(false);
+      }
+    } catch (err) {
+      setError("Failed to initiate Google sign-in");
+      setGoogleLoading(false);
+    }
+  };
 
   const phoneValid = phone.replace(/\D/g, "").length >= 10;
   const passwordValid = password.length >= 6;
@@ -45,14 +120,17 @@ export default function LoginScreenOtp({ navigation, onSignedIn }) {
     setError("");
     try {
       const result = await verifyLoginOtp(requestState.request_id, otpCode.trim());
-      const sessionWorker = await hydrateWorkerSession(result.data.token, {
+      const fallbackWorker = {
         worker_id: result.data.worker_id,
         name: result.data.name,
-        phone,
-        email: "",
+        phone: result.data.phone || phone,
+        email: result.data.email || "",
         gigscore: result.data.gigscore || 0,
-        platforms: [],
-      });
+        platforms: result.data.platforms || [],
+        demo_profile: result.data.demo_profile,
+        offline: result.data.offline,
+      };
+      const sessionWorker = await hydrateWorkerSession(result.data.token, fallbackWorker);
       await saveSession(result.data.token, sessionWorker);
       await onSignedIn?.();
     } catch (err) {
@@ -72,7 +150,42 @@ export default function LoginScreenOtp({ navigation, onSignedIn }) {
     <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} style={{ flex: 1 }}>
       <View style={{ flex: 1, backgroundColor: COLORS.bg, padding: 24, justifyContent: "center" }}>
         <Text style={{ color: COLORS.teal, fontSize: 34, fontWeight: "800", textAlign: "center" }}>zorva</Text>
-        <Text style={{ color: COLORS.white, fontSize: 28, fontWeight: "700", marginTop: 40 }}>
+        <Text style={{ color: COLORS.gray, fontSize: 13, textAlign: "center", marginTop: 4 }}>Your work. Your worth.</Text>
+
+        {googleAuthEnabled && !googleLoading && (
+          <>
+            <Pressable
+              onPress={handleGoogleSignIn}
+              disabled={loading || googleLoading}
+              style={[
+                buttonStyle,
+                {
+                  marginTop: 32,
+                  backgroundColor: COLORS.white,
+                  borderWidth: 1,
+                  borderColor: COLORS.gray,
+                  flexDirection: "row",
+                  justifyContent: "center",
+                  alignItems: "center",
+                },
+              ]}
+            >
+              <Text style={{ color: COLORS.bg, fontWeight: "700", fontSize: 16 }}>
+                Continue with Google
+              </Text>
+            </Pressable>
+
+            <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 20 }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: COLORS.card2 }} />
+              <Text style={{ color: COLORS.gray, marginHorizontal: 12, fontSize: 13 }}>or</Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: COLORS.card2 }} />
+            </View>
+          </>
+        )}
+
+        {googleLoading && <LoadingSpinner label="Signing in with Google..." />}
+
+        <Text style={{ color: COLORS.teal, fontSize: 28, fontWeight: "700", marginTop: 8 }}>
           {requestingOtp ? "Welcome back" : "Verify your OTP"}
         </Text>
         <Text style={{ color: COLORS.gray, marginTop: 8 }}>

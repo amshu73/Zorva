@@ -12,6 +12,7 @@ export default function RegisterScreen({ navigation, onSignedIn }) {
     email: "",
     password: "",
     platforms: ["swiggy"],
+    gender: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +23,8 @@ export default function RegisterScreen({ navigation, onSignedIn }) {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
   const passwordValid = form.password.length >= 6;
   const platformValid = form.platforms.length > 0;
-  const formValid = nameValid && phoneValid && emailValid && passwordValid && platformValid;
+  const genderValid = form.gender !== "";
+  const formValid = nameValid && phoneValid && emailValid && passwordValid && platformValid && genderValid;
 
   const togglePlatform = (key) => {
     setForm((prev) => ({
@@ -39,14 +41,18 @@ export default function RegisterScreen({ navigation, onSignedIn }) {
     setError("");
     try {
       const result = await registerWorker(form);
-      const sessionWorker = await hydrateWorkerSession(result.data.token, {
+      const offlineWorker = result._offline_worker || result.data.worker;
+      const fallbackWorker = offlineWorker || {
         worker_id: result.data.worker_id,
         name: result.data.name || form.name,
-        phone: form.phone,
-        email: form.email,
-        gigscore: 0,
-        platforms: form.platforms,
-      });
+        phone: result.data.phone || form.phone,
+        email: result.data.email || form.email,
+        gigscore: result.data.gigscore || 0,
+        platforms: result.data.platforms || form.platforms,
+        demo_profile: result.data.demo_profile,
+        offline: result.data.offline,
+      };
+      const sessionWorker = await hydrateWorkerSession(result.data.token, fallbackWorker);
       await saveSession(result.data.token, sessionWorker);
       await onSignedIn?.();
       return;
@@ -109,6 +115,38 @@ export default function RegisterScreen({ navigation, onSignedIn }) {
         {passwordValid ? <Text style={{ color: COLORS.teal, fontSize: 12, marginTop: 4 }}>✓ Password strong</Text> : null}
       </View>
       
+      <Text style={{ color: COLORS.gray, marginTop: 20, marginBottom: 8 }}>Gender</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        {[
+          { label: "Male", value: "male" },
+          { label: "Female", value: "female" },
+          { label: "Prefer not to say", value: "prefer_not_to_say" },
+        ].map((option) => {
+          const selected = form.gender === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => setForm({ ...form, gender: option.value })}
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: selected ? COLORS.teal : COLORS.card2,
+                backgroundColor: selected ? "rgba(0,212,168,0.12)" : COLORS.card,
+                marginRight: 10,
+                marginBottom: 10,
+              }}
+            >
+              <Text style={{ color: selected ? COLORS.teal : COLORS.white, fontWeight: selected ? "700" : "400" }}>
+                {option.label}{selected ? " ✓" : ""}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {genderValid ? <Text style={{ color: COLORS.teal, fontSize: 12, marginTop: 2, marginBottom: 6 }}>✓ Gender selected</Text> : null}
+
       <Text style={{ color: COLORS.gray, marginTop: 20, marginBottom: 12 }}>Platforms (select at least one)</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         {Object.entries(PLATFORMS).map(([key, platform]) => {

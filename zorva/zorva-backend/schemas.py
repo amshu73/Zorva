@@ -17,11 +17,18 @@ class WorkerRegister(BaseModel):
     email: EmailStr
     password: str
     platforms: list[str]
+    gender: str | None = None
 
 
 class WorkerLogin(BaseModel):
     phone: str
     password: str
+
+
+class GoogleSignIn(BaseModel):
+    google_id_token: str
+    name: str | None = None
+    email: EmailStr | None = None
 
 
 class LoginOTPVerify(BaseModel):
@@ -42,6 +49,7 @@ class WorkerPublic(BaseModel):
     email: EmailStr
     platforms: list[str]
     fcm_token: str | None = None
+    gender: str | None = None
     created_at: datetime
     is_active: bool
 
@@ -63,6 +71,17 @@ class BankTransaction(BaseModel):
 
 class BankStatementUpload(BaseModel):
     transactions: list[BankTransaction]
+
+
+class ScrapeRequest(BaseModel):
+    html_content: str
+    platform: str | None = None  # override auto-detection
+    save: bool = False            # save daily earning as an IncomeRecord
+
+
+class MockScrapeRequest(BaseModel):
+    platform: str                 # e.g. "swiggy", "uber", "blinkit"
+    save: bool = False
 
 
 class InsuranceActivateRequest(BaseModel):

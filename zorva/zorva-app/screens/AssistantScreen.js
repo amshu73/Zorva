@@ -23,7 +23,6 @@ const routeMap = {
   "Legal Shield": { tab: "More", screen: "Legal Shield" },
   Profile: { tab: "More", screen: "Profile" },
   Saathi: { tab: "More", screen: "Saathi" },
-  "Women Mode": { tab: "More", screen: "Women Mode" },
 };
 
 function createAssistantMessage(reply, meta = {}) {
@@ -38,7 +37,7 @@ function createAssistantMessage(reply, meta = {}) {
 }
 
 export default function AssistantScreen({ navigation, route }) {
-  const initialMode = route.params?.mode === "women" ? "women" : "general";
+  const initialMode = "general";
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -72,7 +71,7 @@ export default function AssistantScreen({ navigation, route }) {
       setDraft(route.params.seedMessage);
     }
     if (route.params?.mode) {
-      setMode(route.params.mode === "women" ? "women" : "general");
+      setMode("general");
     }
   }, [route.params?.mode, route.params?.seedMessage]);
 
@@ -157,7 +156,6 @@ export default function AssistantScreen({ navigation, route }) {
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 18 }}>
           {[
             { key: "general", label: "Work mode" },
-            { key: "women", label: "Sakhi mode" },
           ].map((item) => {
             const active = mode === item.key;
             return (
@@ -274,7 +272,7 @@ export default function AssistantScreen({ navigation, route }) {
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder={mode === "women" ? "Ask for a safer route or late-shift plan..." : "Ask about income, claims, or rights..."}
+            placeholder="Ask about income, claims, or rights..."
             placeholderTextColor={COLORS.gray}
             multiline
             style={{ color: COLORS.white, minHeight: 48 }}

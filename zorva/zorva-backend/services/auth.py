@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
+import json
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+import httpx
 
 from config import get_settings
 
@@ -32,3 +34,18 @@ def decode_access_token(token: str) -> UUID | None:
         return UUID(subject) if subject else None
     except (JWTError, ValueError):
         return None
+
+
+async def verify_google_token(google_id_token: str) -> dict | None:
+    """Verify Google ID token and return token claims"""
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://www.googleapis.com/oauth2/v1/tokeninfo",
+                params={"id_token": google_id_token}
+            )
+            if response.status_code == 200:
+                return response.json()
+    except Exception:
+        pass
+    return None

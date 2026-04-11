@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Dimensions, Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { COLORS, PLATFORMS, formatCurrency } from "../config";
 import GigScoreCard from "../components/GigScoreCard";
@@ -10,6 +10,7 @@ import StatCard from "../components/StatCard";
 import InsuranceBadge from "../components/InsuranceBadge";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { api, handleApiError } from "../services/api";
+import { getSessionWorker } from "../services/auth";
 
 const DEFAULT_PLATFORM_TOTALS = {
   swiggy: 0,
@@ -102,6 +103,7 @@ export default function DashboardScreen() {
   const navigation = useNavigation();
   const [state, setState] = useState({ loading: true, error: "", data: createEmptyDashboardData() });
   const [tipVisible, setTipVisible] = useState(true);
+  const [isFemale, setIsFemale] = useState(false);
 
   const openFeature = (screen) => {
     if (["Home", "Income", "Score", "Shield"].includes(screen)) {
@@ -111,11 +113,48 @@ export default function DashboardScreen() {
     navigation.navigate("More", { screen });
   };
 
-  useEffect(() => {
+  React.useEffect(() => {
+    getSessionWorker().then((w) => setIsFemale(w?.gender === "female"));
+  }, []);
+
+  useFocusEffect(useCallback(() => {
     const load = async () => {
       const workerRaw = await AsyncStorage.getItem("zorva_worker");
       const worker = workerRaw ? JSON.parse(workerRaw) : {};
       const emptyData = createEmptyDashboardData(worker);
+      
+      // Raju demo dashboard data for offline demo
+      const rajuDemoData = {
+        worker: { ...emptyData.worker, ...worker, gigscore: 724 },
+        summary: {
+          total_this_month: 18400,
+          total_last_month: 16550,
+          by_platform: { swiggy: 8200, ola: 6100, zomato: 4100 },
+          daily_chart: Array.from({ length: 30 }, (_, i) => {
+            const date = new Date();
+            date.setDate(date.getDate() - (29 - i));
+            return {
+              date: date.toISOString().split("T")[0],
+              amount: [0, 450, 520, 0, 680, 590, 0, 750, 620, 0, 710, 550, 0, 800, 670, 0, 680, 610, 0, 700, 560, 0, 820, 650, 0, 770, 580, 0, 780, 620][i] || 0,
+            };
+          }),
+          hourly_average: 612,
+          best_day: "Thursday",
+          total_hours_this_month: 30,
+        },
+        recent: [
+          { id: 1, platform: "swiggy", amount: 245, date: new Date(Date.now() - 86400000).toISOString(), type: "delivery" },
+          { id: 2, platform: "ola", amount: 380, date: new Date(Date.now() - 172800000).toISOString(), type: "ride" },
+          { id: 3, platform: "zomato", amount: 190, date: new Date(Date.now() - 259200000).toISOString(), type: "delivery" },
+        ],
+        optimiser: {
+          best_zones: [{ zone: "Koramangala", avg_earnings_per_hour: 185, peak_time: "7PM-10PM" }],
+          estimated_extra_monthly: 3800,
+          personalized: true,
+        },
+        insuranceActive: true,
+      };
+      
       try {
         const [incomeRes, historyRes, insuranceRes, workerRes, optimiserRes] = await Promise.allSettled([
           api.get("/income/summary"),
@@ -125,42 +164,49 @@ export default function DashboardScreen() {
           api.get("/optimiser/recommendations"),
         ]);
         const workerProfile = workerRes.status === "fulfilled" ? workerRes.value.data.data : {};
+        
+        // Try to fetch real data from APIs first
+        // Use Raju demo data ONLY if API calls fail completely
+        const useRajuDemo = worker.offline && incomeRes.status === "rejected";
+        
         setState({
           loading: false,
           error: "",
-          data: {
-            worker: {
-              ...emptyData.worker,
-              ...worker,
-              ...workerProfile,
-              gigscore: workerProfile.gigscore ?? worker.gigscore ?? 0,
-            },
-            summary: incomeRes.status === "fulfilled"
-              ? {
-                  ...emptyData.summary,
-                  ...incomeRes.value.data.data,
-                  by_platform: {
-                    ...DEFAULT_PLATFORM_TOTALS,
-                    ...(incomeRes.value.data.data.by_platform || {}),
-                  },
-                }
-              : emptyData.summary,
-            recent: historyRes.status === "fulfilled" ? historyRes.value.data.data.items : emptyData.recent,
-            optimiser: optimiserRes.status === "fulfilled"
-              ? {
-                  ...emptyData.optimiser,
-                  ...optimiserRes.value.data.data,
-                }
-              : emptyData.optimiser,
-            insuranceActive: insuranceRes.status === "fulfilled" ? insuranceRes.value.data.data.status === "active" : workerProfile.active_insurance ?? false,
-          },
+          data: useRajuDemo
+            ? rajuDemoData
+            : {
+                worker: {
+                  ...emptyData.worker,
+                  ...worker,
+                  ...workerProfile,
+                  gigscore: workerProfile.gigscore ?? worker.gigscore ?? 0,
+                },
+                summary: incomeRes.status === "fulfilled"
+                  ? {
+                      ...emptyData.summary,
+                      ...incomeRes.value.data.data,
+                      by_platform: {
+                        ...DEFAULT_PLATFORM_TOTALS,
+                        ...(incomeRes.value.data.data.by_platform || {}),
+                      },
+                    }
+                  : emptyData.summary,
+                recent: historyRes.status === "fulfilled" ? historyRes.value.data.data.items : emptyData.recent,
+                optimiser: optimiserRes.status === "fulfilled"
+                  ? {
+                      ...emptyData.optimiser,
+                      ...optimiserRes.value.data.data,
+                    }
+                  : emptyData.optimiser,
+                insuranceActive: insuranceRes.status === "fulfilled" ? insuranceRes.value.data.data.status === "active" : workerProfile.active_insurance ?? false,
+              },
         });
       } catch (error) {
         setState({ loading: false, error: handleApiError(error), data: emptyData });
       }
     };
     load();
-  }, []);
+  }, []));
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -245,6 +291,7 @@ export default function DashboardScreen() {
           <Text style={{ color: COLORS.gray, marginTop: 10, lineHeight: 20 }}>Loans, claims, safer routes, appeals, and schemes with voice support.</Text>
         </Pressable>
 
+        {isFemale && (
         <Pressable
           onPress={() => openFeature("Women Mode")}
           style={{
@@ -260,6 +307,7 @@ export default function DashboardScreen() {
           <Text style={{ color: COLORS.white, fontSize: 20, fontWeight: "800", marginTop: 10 }}>Women-first protection designed for late shifts.</Text>
           <Text style={{ color: COLORS.gray, marginTop: 10, lineHeight: 20 }}>Guardian pulse, safer stops, stealth phrase, and verified responder priority.</Text>
         </Pressable>
+        )}
       </View>
 
       <View style={{ backgroundColor: COLORS.card, borderRadius: 24, padding: 18, marginTop: 20 }}>

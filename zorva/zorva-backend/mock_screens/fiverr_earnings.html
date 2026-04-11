@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fiverr – Seller Earnings Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f5f5f5; color: #404145; font-family: "Macan", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+
+    /* ── Topbar ── */
+    .topbar { background: #fff; border-bottom: 1px solid #e4e5e7; padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .logo { font-size: 26px; font-weight: 900; color: #1dbf73; letter-spacing: -0.5px; }
+    .logo span { color: #404145; }
+    .nav-links { display: flex; gap: 28px; font-size: 14px; color: #62646a; }
+    .nav-links a { text-decoration: none; color: inherit; }
+    .nav-links .active { color: #1dbf73; font-weight: 600; border-bottom: 2px solid #1dbf73; padding-bottom: 4px; }
+    .user-pill { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .user-pic { width: 34px; height: 34px; border-radius: 50%; background: #1dbf73; color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .user-level { background: #ffbe00; color: #404145; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+
+    /* ── Page Layout ── */
+    .page-container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+    .page-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .page-subtitle { font-size: 14px; color: #62646a; margin-bottom: 28px; }
+
+    /* ── Balance Cards Row ── */
+    .balance-cards { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+    .balance-card { background: #fff; border-radius: 8px; border: 1px solid #e4e5e7; padding: 24px; }
+    .balance-card.highlight { border-color: #1dbf73; background: #f0fdf6; }
+    .bc-label { font-size: 12px; color: #62646a; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; }
+    .bc-amount { font-size: 36px; font-weight: 700; color: #1dbf73; }
+    .bc-amount .currency { font-size: 18px; font-weight: 400; vertical-align: super; }
+    .bc-note { font-size: 12px; color: #62646a; margin-top: 8px; }
+    .bc-btn { display: inline-block; margin-top: 14px; background: #1dbf73; color: #fff; font-weight: 700; font-size: 13px; padding: 8px 20px; border-radius: 4px; text-decoration: none; border: none; cursor: pointer; }
+    .bc-amount-secondary { font-size: 28px; font-weight: 700; color: #404145; }
+
+    /* ── Stats Row ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+    .stat-box { background: #fff; border: 1px solid #e4e5e7; border-radius: 8px; padding: 18px; }
+    .stat-box .sb-label { font-size: 12px; color: #62646a; margin-bottom: 8px; }
+    .stat-box .sb-value { font-size: 22px; font-weight: 700; color: #404145; }
+    .stat-box .sb-change { font-size: 11px; margin-top: 6px; }
+    .stat-box .sb-change.up { color: #1dbf73; }
+    .stat-box .sb-change.down { color: #e74c3c; }
+
+    /* ── Panel Layout ── */
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .panel { background: #fff; border: 1px solid #e4e5e7; border-radius: 8px; overflow: hidden; }
+    .panel-header { padding: 16px 20px; border-bottom: 1px solid #e4e5e7; display: flex; align-items: center; justify-content: space-between; }
+    .panel-header h3 { font-size: 15px; font-weight: 700; }
+    .panel-header a { font-size: 13px; color: #1dbf73; text-decoration: none; }
+
+    /* ── Orders Table ── */
+    .orders-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .orders-table th { padding: 10px 16px; text-align: left; font-weight: 600; color: #62646a; background: #fafafa; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid #e4e5e7; }
+    .orders-table td { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .orders-table tr:last-child td { border-bottom: none; }
+    .orders-table tr:hover td { background: #fafafa; }
+    .gig-thumb { width: 40px; height: 30px; border-radius: 4px; background: #e4e5e7; display: inline-block; vertical-align: middle; margin-right: 10px; }
+    .order-status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .order-status.completed { background: #e6f9f0; color: #1dbf73; }
+    .order-status.pending { background: #fff7e0; color: #e0a200; }
+    .order-status.cancelled { background: #fde8e8; color: #e74c3c; }
+    .order-amount { font-weight: 700; color: #1dbf73; }
+
+    /* ── Payout History ── */
+    .payout-list { list-style: none; }
+    .payout-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .payout-item:last-child { border-bottom: none; }
+    .payout-method { display: flex; align-items: center; gap: 10px; }
+    .payout-icon { width: 32px; height: 32px; border-radius: 6px; background: #e4e5e7; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .payout-info .pi-title { font-weight: 600; color: #404145; }
+    .payout-info .pi-date { font-size: 11px; color: #95979d; margin-top: 2px; }
+    .payout-val { font-weight: 700; color: #1dbf73; }
+    .payout-val.fee { color: #e74c3c; }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="logo">fiverr<span>.</span></div>
+    <div class="nav-links">
+      <a href="#">Dashboard</a>
+      <a href="#">Gigs</a>
+      <a href="#">Orders</a>
+      <a class="active" href="#">Earnings</a>
+      <a href="#">Inbox</a>
+    </div>
+    <div class="user-pill">
+      <div class="user-pic">AP</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;" id="seller-name">anika_priya</div>
+        <div style="display:flex;gap:6px;margin-top:2px;"><span class="user-level">LEVEL 2</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page Content -->
+  <div class="page-container">
+    <div class="page-title">Earnings Overview</div>
+    <div class="page-subtitle" id="seller-displayname">Anika Priya · Web Development &amp; Design · Level 2 Seller</div>
+
+    <!-- Balance Cards -->
+    <div class="balance-cards">
+      <div class="balance-card highlight">
+        <div class="bc-label">Available Balance</div>
+        <div class="bc-amount">
+          <span class="currency">₹</span><span class="earnings-available" id="balance-available" data-amount="103500">1,03,500</span>
+        </div>
+        <div class="bc-note">Funds cleared and ready to withdraw</div>
+        <button class="bc-btn">Withdraw Funds</button>
+      </div>
+      <div class="balance-card">
+        <div class="bc-label">Pending Clearance</div>
+        <div class="bc-amount-secondary">₹<span class="earnings-pending" id="balance-pending" data-amount="28200">28,200</span></div>
+        <div class="bc-note">Clears in 3–14 days after delivery</div>
+      </div>
+      <div class="balance-card">
+        <div class="bc-label">Lifetime Earnings</div>
+        <div class="bc-amount-secondary">₹<span class="earnings-total" id="earnings-total" data-amount="1230000">12,30,000</span></div>
+        <div class="bc-note">Since Nov 2021</div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="sb-label">This Month</div>
+        <div class="sb-value">₹<span class="earnings-monthly" id="earnings-monthly" data-amount="131700">1,31,700</span></div>
+        <div class="sb-change up">↑ 18% vs last month</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-label">This Week</div>
+        <div class="sb-value">₹<span class="earnings-weekly" id="earnings-weekly" data-amount="34900">34,900</span></div>
+        <div class="sb-change up">↑ 6% vs last week</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-label">Orders Completed</div>
+        <div class="sb-value"><span id="orders-completed">214</span></div>
+        <div class="sb-change up">↑ +12 this month</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-label">Avg. Order Value</div>
+        <div class="sb-value">₹<span id="avg-order-value" data-amount="5750">5,750</span></div>
+        <div class="sb-change down">↓ -₹330 vs last month</div>
+      </div>
+    </div>
+
+    <!-- Panels -->
+    <div class="panels">
+
+      <!-- Recent Orders -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Recent Orders</h3>
+          <a href="#">View All</a>
+        </div>
+        <table class="orders-table" id="orders-table">
+          <thead>
+            <tr>
+              <th>Gig</th>
+              <th>Buyer</th>
+              <th>Status</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-order-id="ORD-3849201">
+              <td><span class="gig-thumb"></span>React Dashboard UI</td>
+              <td class="buyer-name">james_w</td>
+              <td><span class="order-status completed">Completed</span></td>
+              <td class="order-amount txn-value" data-amount="12450">₹12,450</td>
+            </tr>
+            <tr data-order-id="ORD-3841092">
+              <td><span class="gig-thumb"></span>Figma to React</td>
+              <td class="buyer-name">designco_uk</td>
+              <td><span class="order-status completed">Completed</span></td>
+              <td class="order-amount txn-value" data-amount="7900">₹7,900</td>
+            </tr>
+            <tr data-order-id="ORD-3835774">
+              <td><span class="gig-thumb"></span>Landing Page</td>
+              <td class="buyer-name">startup_nyc</td>
+              <td><span class="order-status pending">In Review</span></td>
+              <td class="order-amount txn-value" data-amount="16600">₹16,600</td>
+            </tr>
+            <tr data-order-id="ORD-3829043">
+              <td><span class="gig-thumb"></span>Bug Fix – Vue.js</td>
+              <td class="buyer-name">techflow88</td>
+              <td><span class="order-status completed">Completed</span></td>
+              <td class="order-amount txn-value" data-amount="3750">₹3,750</td>
+            </tr>
+            <tr data-order-id="ORD-3812650">
+              <td><span class="gig-thumb"></span>WordPress Site</td>
+              <td class="buyer-name">bloghaven</td>
+              <td><span class="order-status cancelled">Cancelled</span></td>
+              <td class="order-amount txn-value" data-amount="0">₹0.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Payout History -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Payout History</h3>
+          <a href="#">View All</a>
+        </div>
+        <ul class="payout-list" id="payout-list">
+          <li class="payout-item" data-payout-id="PAY-20260408">
+            <div class="payout-method">
+              <div class="payout-icon">🏦</div>
+              <div class="payout-info">
+                <div class="pi-title">Bank Transfer (HDFC)</div>
+                <div class="pi-date txn-date">Apr 08, 2026</div>
+              </div>
+            </div>
+            <span class="payout-val txn-value" data-amount="66400">+₹66,400</span>
+          </li>
+          <li class="payout-item" data-payout-id="PAY-20260325">
+            <div class="payout-method">
+              <div class="payout-icon">💳</div>
+              <div class="payout-info">
+                <div class="pi-title">PayPal Withdrawal</div>
+                <div class="pi-date txn-date">Mar 25, 2026</div>
+              </div>
+            </div>
+            <span class="payout-val txn-value" data-amount="45700">+₹45,700</span>
+          </li>
+          <li class="payout-item" data-payout-id="PAY-20260310">
+            <div class="payout-method">
+              <div class="payout-icon">🏦</div>
+              <div class="payout-info">
+                <div class="pi-title">Bank Transfer (HDFC)</div>
+                <div class="pi-date txn-date">Mar 10, 2026</div>
+              </div>
+            </div>
+            <span class="payout-val txn-value" data-amount="51500">+₹51,500</span>
+          </li>
+          <li class="payout-item" data-payout-id="FEE-20260308">
+            <div class="payout-method">
+              <div class="payout-icon">🔖</div>
+              <div class="payout-info">
+                <div class="pi-title">Fiverr Service Fee (20%)</div>
+                <div class="pi-date txn-date">Mar 08, 2026</div>
+              </div>
+            </div>
+            <span class="payout-val fee txn-value" data-amount="-12900">-₹12,900</span>
+          </li>
+          <li class="payout-item" data-payout-id="PAY-20260225">
+            <div class="payout-method">
+              <div class="payout-icon">💳</div>
+              <div class="payout-info">
+                <div class="pi-title">PayPal Withdrawal</div>
+                <div class="pi-date txn-date">Feb 25, 2026</div>
+              </div>
+            </div>
+            <span class="payout-val txn-value" data-amount="39500">+₹39,500</span>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

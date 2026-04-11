@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upwork – My Stats &amp; Earnings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f7f7f5; color: #001e00; font-family: "NeutralFace", "Source Sans Pro", Arial, sans-serif; }
+
+    /* ── Header ── */
+    header { background: #14a800; padding: 0 36px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    .header-logo { font-size: 28px; font-weight: 900; color: #fff; letter-spacing: -1px; }
+    .header-nav { display: flex; gap: 28px; }
+    .header-nav a { color: rgba(255,255,255,0.85); font-size: 14px; text-decoration: none; }
+    .header-nav a:hover { color: #fff; }
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .notification-btn { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .freelancer-badge { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 20px; cursor: pointer; }
+    .freelancer-badge .avatar { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #14a800; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+    .freelancer-badge .fname { font-size: 13px; color: #fff; font-weight: 600; }
+    .top-rated-badge { background: #1d4354; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; letter-spacing: 0.5px; }
+
+    /* ── Sub Nav ── */
+    .sub-nav { background: #fff; border-bottom: 1px solid #d5e0d5; padding: 0 36px; display: flex; gap: 32px; }
+    .sub-nav a { font-size: 14px; color: #5e6d55; text-decoration: none; padding: 14px 0; border-bottom: 3px solid transparent; display: inline-block; }
+    .sub-nav a.active { color: #14a800; border-bottom-color: #14a800; font-weight: 700; }
+
+    /* ── Main Layout ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 32px 20px; display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+
+    /* ── Left Column ── */
+    .left-col { display: flex; flex-direction: column; gap: 20px; }
+
+    /* ── Earnings Summary Card ── */
+    .earnings-summary-card { background: #fff; border: 1px solid #d5e0d5; border-radius: 8px; padding: 28px; }
+    .esc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .esc-header h2 { font-size: 18px; font-weight: 700; }
+    .period-selector { display: flex; border: 1px solid #d5e0d5; border-radius: 6px; overflow: hidden; font-size: 13px; }
+    .period-selector span { padding: 6px 14px; cursor: pointer; color: #5e6d55; }
+    .period-selector span.active { background: #14a800; color: #fff; font-weight: 600; }
+    .earnings-breakdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .eb-item { }
+    .eb-item .eb-label { font-size: 12px; color: #5e6d55; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .eb-item .eb-value { font-size: 26px; font-weight: 700; color: #001e00; }
+    .eb-item .eb-value .eb-currency { font-size: 14px; font-weight: 400; color: #5e6d55; }
+    .eb-item .eb-sub { font-size: 12px; color: #5e6d55; margin-top: 4px; }
+    .eb-item .eb-sub.positive { color: #14a800; }
+    .eb-item .eb-sub.negative { color: #e74c3c; }
+    .divider { height: 1px; background: #e8ede8; margin: 20px 0; }
+
+    /* ── Contracts Table ── */
+    .contracts-card { background: #fff; border: 1px solid #d5e0d5; border-radius: 8px; overflow: hidden; }
+    .card-header { padding: 18px 24px; border-bottom: 1px solid #e8ede8; display: flex; align-items: center; justify-content: space-between; }
+    .card-header h3 { font-size: 15px; font-weight: 700; }
+    .card-header a { font-size: 13px; color: #14a800; text-decoration: none; }
+    table.contracts { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.contracts th { padding: 10px 20px; text-align: left; background: #f7f7f5; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #5e6d55; border-bottom: 1px solid #e8ede8; }
+    table.contracts td { padding: 14px 20px; border-bottom: 1px solid #f0f5f0; vertical-align: middle; }
+    table.contracts tr:last-child td { border-bottom: none; }
+    .client-cell { display: flex; flex-direction: column; gap: 2px; }
+    .client-name { font-weight: 600; }
+    .contract-type { font-size: 11px; color: #5e6d55; background: #f0f5f0; padding: 2px 8px; border-radius: 3px; display: inline-block; margin-top: 2px; }
+    .contract-status-active { color: #14a800; font-weight: 600; font-size: 12px; }
+    .contract-status-ended { color: #5e6d55; font-size: 12px; }
+    .contract-amount { font-weight: 700; color: #001e00; }
+
+    /* ── Right Column ── */
+    .right-col { display: flex; flex-direction: column; gap: 20px; }
+
+    /* ── Profile Card ── */
+    .profile-card { background: #fff; border: 1px solid #d5e0d5; border-radius: 8px; padding: 24px; text-align: center; }
+    .profile-avatar { width: 72px; height: 72px; border-radius: 50%; background: #14a800; color: #fff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+    .profile-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .profile-title { font-size: 13px; color: #5e6d55; margin-bottom: 10px; }
+    .profile-badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 4px; }
+    .badge.green { background: #e6f4e6; color: #14a800; }
+    .badge.blue { background: #e6f0ff; color: #1d4354; }
+    .profile-stat-row { display: flex; justify-content: space-between; font-size: 13px; padding: 8px 0; border-bottom: 1px solid #e8ede8; }
+    .profile-stat-row:last-child { border-bottom: none; }
+    .psr-label { color: #5e6d55; }
+    .psr-value { font-weight: 700; }
+
+    /* ── Payout Card ── */
+    .payout-card { background: #fff; border: 1px solid #d5e0d5; border-radius: 8px; overflow: hidden; }
+    .payout-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f0f5f0; font-size: 13px; }
+    .payout-item:last-child { border-bottom: none; }
+    .pi-left .pi-title { font-weight: 600; font-size: 13px; }
+    .pi-left .pi-date { font-size: 11px; color: #5e6d55; margin-top: 2px; }
+    .pi-amount { font-weight: 700; }
+    .pi-amount.positive { color: #14a800; }
+    .pi-amount.negative { color: #e74c3c; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-logo">Upwork</div>
+    <nav class="header-nav">
+      <a href="#">Find Work</a>
+      <a href="#">My Jobs</a>
+      <a href="#">Reports</a>
+      <a href="#">Messages</a>
+    </nav>
+    <div class="header-actions">
+      <button class="notification-btn">🔔</button>
+      <div class="freelancer-badge">
+        <div class="avatar">VS</div>
+        <span class="fname" id="freelancer-name">Vikram S.</span>
+        <span class="top-rated-badge">TOP RATED</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sub Nav -->
+  <nav class="sub-nav">
+    <a href="#">Overview</a>
+    <a class="active" href="#">Earnings</a>
+    <a href="#">Billings &amp; Payments</a>
+    <a href="#">Work Diary</a>
+    <a href="#">Time Reports</a>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- Left Column -->
+    <div class="left-col">
+
+      <!-- Earnings Summary -->
+      <div class="earnings-summary-card">
+        <div class="esc-header">
+          <h2>Earnings Summary</h2>
+          <div class="period-selector">
+            <span>Week</span>
+            <span class="active">Month</span>
+            <span>Quarter</span>
+            <span>Year</span>
+          </div>
+        </div>
+        <div class="earnings-breakdown">
+          <div class="eb-item">
+            <div class="eb-label">This Month</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span class="earnings-monthly" id="earnings-monthly" data-amount="194200">1,94,200</span></div>
+            <div class="eb-sub positive">↑ 22% vs last period</div>
+          </div>
+          <div class="eb-item">
+            <div class="eb-label">This Week</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="51000">51,000</span></div>
+            <div class="eb-sub positive">↑ 8%</div>
+          </div>
+          <div class="eb-item">
+            <div class="eb-label">In Review</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span class="earnings-pending" id="earnings-pending" data-amount="39800">39,800</span></div>
+            <div class="eb-sub">Releases in 5 days</div>
+          </div>
+          <div class="eb-item">
+            <div class="eb-label">Lifetime Total</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span class="earnings-total" id="earnings-total" data-amount="3420000">34,20,000</span></div>
+            <div class="eb-sub">Since Apr 2020</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="earnings-breakdown">
+          <div class="eb-item">
+            <div class="eb-label">Hourly Earnings</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span id="hourly-earnings" data-amount="134500">1,34,500</span></div>
+            <div class="eb-sub">54 hrs billed</div>
+          </div>
+          <div class="eb-item">
+            <div class="eb-label">Fixed Price</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span id="fixed-earnings" data-amount="59800">59,800</span></div>
+            <div class="eb-sub">3 contracts</div>
+          </div>
+          <div class="eb-item">
+            <div class="eb-label">Upwork Fee</div>
+            <div class="eb-value"><span class="eb-currency" style="color:#e74c3c">-₹</span><span id="upwork-fee" data-amount="19400" style="color:#e74c3c">19,400</span></div>
+            <div class="eb-sub negative">10% sliding scale</div>
+          </div>
+          <div class="eb-item">
+            <div class="eb-label">Net Earned</div>
+            <div class="eb-value"><span class="eb-currency">₹</span><span id="net-earnings" data-amount="174800">1,74,800</span></div>
+            <div class="eb-sub positive">After Upwork fee</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Contracts -->
+      <div class="contracts-card">
+        <div class="card-header">
+          <h3>Active &amp; Recent Contracts</h3>
+          <a href="#">All Contracts →</a>
+        </div>
+        <table class="contracts" id="contracts-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Contract</th>
+              <th>Status</th>
+              <th>Earned</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-contract-id="CTR-29483810">
+              <td>
+                <div class="client-cell">
+                  <span class="client-name">DigitalNova Inc.</span>
+                  <span style="font-size:11px;color:#5e6d55">🇺🇸 United States</span>
+                </div>
+              </td>
+              <td>
+                Full-Stack Dev (React + Node)
+                <span class="contract-type">Hourly – ₹3,735/hr</span>
+              </td>
+              <td><span class="contract-status-active">● Active</span></td>
+              <td class="contract-amount txn-value" data-amount="89600">₹89,600</td>
+            </tr>
+            <tr data-contract-id="CTR-29401234">
+              <td>
+                <div class="client-cell">
+                  <span class="client-name">Bright Minds Ltd.</span>
+                  <span style="font-size:11px;color:#5e6d55">🇬🇧 United Kingdom</span>
+                </div>
+              </td>
+              <td>
+                Python API Integration
+                <span class="contract-type">Fixed – ₹44,800</span>
+              </td>
+              <td><span class="contract-status-active">● Active</span></td>
+              <td class="contract-amount txn-value" data-amount="44800">₹44,800</td>
+            </tr>
+            <tr data-contract-id="CTR-28990054">
+              <td>
+                <div class="client-cell">
+                  <span class="client-name">StartupXYZ</span>
+                  <span style="font-size:11px;color:#5e6d55">🇮🇳 India</span>
+                </div>
+              </td>
+              <td>
+                Mobile App Consulting
+                <span class="contract-type">Hourly – ₹2,905/hr</span>
+              </td>
+              <td><span class="contract-status-ended">Ended</span></td>
+              <td class="contract-amount txn-value" data-amount="34900">₹34,900</td>
+            </tr>
+            <tr data-contract-id="CTR-28820011">
+              <td>
+                <div class="client-cell">
+                  <span class="client-name">CloudScale GmbH</span>
+                  <span style="font-size:11px;color:#5e6d55">🇩🇪 Germany</span>
+                </div>
+              </td>
+              <td>
+                DevOps Setup
+                <span class="contract-type">Fixed – ₹24,900</span>
+              </td>
+              <td><span class="contract-status-ended">Ended</span></td>
+              <td class="contract-amount txn-value" data-amount="24900">₹24,900</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-col">
+
+      <!-- Profile Card -->
+      <div class="profile-card">
+        <div class="profile-avatar">VS</div>
+        <div class="profile-name" id="freelancer-fullname">Vikram Sharma</div>
+        <div class="profile-title">Full-Stack Developer · Python · React</div>
+        <div class="profile-badges">
+          <span class="badge green">Top Rated Plus</span>
+          <span class="badge blue">Expert Vetted</span>
+        </div>
+        <div class="profile-stat-row"><span class="psr-label">JSS Score</span><span class="psr-value" id="jss-score">96%</span></div>
+        <div class="profile-stat-row"><span class="psr-label">Hourly Rate</span><span class="psr-value" id="hourly-rate">₹3,735 / hr</span></div>
+        <div class="profile-stat-row"><span class="psr-label">Success Rate</span><span class="psr-value" id="success-rate">98%</span></div>
+        <div class="profile-stat-row"><span class="psr-label">Total Jobs</span><span class="psr-value" id="total-jobs">87</span></div>
+        <div class="profile-stat-row"><span class="psr-label">Hours Worked</span><span class="psr-value" id="hours-worked">1,840</span></div>
+      </div>
+
+      <!-- Payout History -->
+      <div class="payout-card">
+        <div class="card-header">
+          <h3>Recent Payouts</h3>
+          <a href="#">View All</a>
+        </div>
+        <div id="payout-list">
+          <div class="payout-item" data-payout-id="PAY-20260407">
+            <div class="pi-left">
+              <div class="pi-title">Direct to Bank (SBI)</div>
+              <div class="pi-date txn-date">Apr 07, 2026</div>
+            </div>
+            <span class="pi-amount positive txn-value" data-amount="99600">+₹99,600</span>
+          </div>
+          <div class="payout-item" data-payout-id="PAY-20260321">
+            <div class="pi-left">
+              <div class="pi-title">Wise Transfer</div>
+              <div class="pi-date txn-date">Mar 21, 2026</div>
+            </div>
+            <span class="pi-amount positive txn-value" data-amount="75200">+₹75,200</span>
+          </div>
+          <div class="payout-item" data-payout-id="PAY-20260305">
+            <div class="pi-left">
+              <div class="pi-title">Direct to Bank (SBI)</div>
+              <div class="pi-date txn-date">Mar 05, 2026</div>
+            </div>
+            <span class="pi-amount positive txn-value" data-amount="87200">+₹87,200</span>
+          </div>
+          <div class="payout-item" data-payout-id="PAY-20260218">
+            <div class="pi-left">
+              <div class="pi-title">Upwork Service Fee</div>
+              <div class="pi-date txn-date">Feb 18, 2026</div>
+            </div>
+            <span class="pi-amount negative txn-value" data-amount="-16900">-₹16,900</span>
+          </div>
+          <div class="payout-item" data-payout-id="PAY-20260215">
+            <div class="pi-left">
+              <div class="pi-title">Wise Transfer</div>
+              <div class="pi-date txn-date">Feb 15, 2026</div>
+            </div>
+            <span class="pi-amount positive txn-value" data-amount="67700">+₹67,700</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

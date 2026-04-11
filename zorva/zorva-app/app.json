@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "scheme": "zorva",
     "splash": {
       "backgroundColor": "#0A0A1A"
     },
@@ -16,6 +17,16 @@
     },
     "android": {
       "package": "com.zorva.app"
-    }
+    },
+    "extra": {
+      "googleAuth": {
+        "androidClientId": "",
+        "iosClientId": "",
+        "webClientId": "236406626372-tissdpnahj9s7e1tl53kjegsn3e0at2v.apps.googleusercontent.com"
+      }
+    },
+    "plugins": [
+      "expo-web-browser"
+    ]
   }
 }

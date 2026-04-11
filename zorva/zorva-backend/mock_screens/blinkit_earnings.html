@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blinkit – Delivery Partner Earnings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fffbf0; color: #1a1a1a; font-family: "Inter", "Segoe UI", Arial, sans-serif; }
+
+    /* ── Header ── */
+    .header { background: #f8d000; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+    .logo-row { display: flex; align-items: center; gap: 10px; }
+    .logo-box { width: 40px; height: 40px; background: #1a1a1a; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .logo-name { font-size: 26px; font-weight: 900; color: #1a1a1a; letter-spacing: -1px; }
+    .logo-tag { font-size: 11px; font-weight: 600; color: #555; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .status-badge { background: #1a1a1a; color: #f8d000; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+
+    /* ── Rider Card ── */
+    .rider-card { background: #fff; border-bottom: 2px solid #f8d000; padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
+    .rider-avatar { width: 50px; height: 50px; border-radius: 50%; background: #f8d000; color: #1a1a1a; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .rider-info .ri-name { font-size: 16px; font-weight: 800; }
+    .rider-info .ri-meta { font-size: 12px; color: #555; margin-top: 3px; }
+    .gold-badge { margin-left: auto; background: #f8d000; border: 2px solid #e8c000; border-radius: 8px; padding: 8px 14px; text-align: center; }
+    .gold-badge .gb-val { font-size: 20px; font-weight: 800; }
+    .gold-badge .gb-label { font-size: 10px; color: #555; margin-top: 2px; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; background: #fff; border-bottom: 2px solid #f0f0f0; }
+    .tab { flex: 1; text-align: center; padding: 12px 0; font-size: 13px; font-weight: 600; color: #999; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: #1a1a1a; border-bottom-color: #f8d000; }
+
+    /* ── Content ── */
+    .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+    /* ── Hero Banner ── */
+    .hero-banner { background: #1a1a1a; border-radius: 16px; padding: 24px; color: #fff; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .hero-banner::after { content: '⚡'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 80px; opacity: 0.06; }
+    .hb-label { font-size: 12px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .hb-amount { font-size: 48px; font-weight: 900; color: #f8d000; }
+    .hb-amount .rupee { font-size: 24px; font-weight: 400; color: #aaa; vertical-align: super; }
+    .hb-sub { font-size: 13px; color: #888; margin-top: 6px; }
+    .hb-row { display: flex; gap: 0; margin-top: 18px; background: #282828; border-radius: 10px; overflow: hidden; }
+    .hb-stat { flex: 1; text-align: center; padding: 10px 0; border-right: 1px solid #333; }
+    .hb-stat:last-child { border-right: none; }
+    .hb-stat .hbs-label { font-size: 10px; color: #777; text-transform: uppercase; }
+    .hb-stat .hbs-val { font-size: 16px; font-weight: 800; color: #f8d000; margin-top: 4px; }
+
+    /* ── Quick Info ── */
+    .quick-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .qi-card { background: #fff; border-radius: 12px; border: 2px solid #f0f0f0; padding: 14px; }
+    .qi-card.highlight { border-color: #f8d000; }
+    .qi-icon { font-size: 22px; margin-bottom: 8px; }
+    .qi-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+    .qi-value { font-size: 20px; font-weight: 800; }
+    .qi-sub { font-size: 11px; color: #888; margin-top: 4px; }
+    .qi-sub.positive { color: #16a34a; }
+
+    /* ── Earnings Breakdown ── */
+    .section-label { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+    .breakdown-list { background: #fff; border-radius: 12px; border: 2px solid #f0f0f0; overflow: hidden; margin-bottom: 16px; }
+    .breakdown-row { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #f5f5f5; font-size: 14px; }
+    .breakdown-row:last-child { border-bottom: none; }
+    .bdr-label { color: #555; }
+    .bdr-val { font-weight: 700; }
+    .bdr-val.yellow { color: #ca8a04; }
+    .bdr-val.green { color: #16a34a; }
+    .breakdown-row.total { background: #fffbf0; border-top: 2px solid #f8d000; }
+    .breakdown-row.total .bdr-label { font-weight: 800; font-size: 15px; }
+    .breakdown-row.total .bdr-val { font-size: 18px; color: #ca8a04; }
+
+    /* ── Order History ── */
+    .order-history { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .oh-item { background: #fff; border-radius: 12px; border: 2px solid #f0f0f0; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+    .oh-icon { width: 42px; height: 42px; border-radius: 10px; background: #fffbf0; border: 2px solid #f8d000; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .oh-info { flex: 1; }
+    .oh-title { font-size: 13px; font-weight: 700; }
+    .oh-meta { font-size: 12px; color: #888; margin-top: 2px; }
+    .oh-tag { display: inline-block; background: #fffbf0; color: #ca8a04; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; border: 1px solid #fde047; margin-top: 4px; }
+    .oh-right { text-align: right; }
+    .oh-amount { font-size: 15px; font-weight: 800; }
+    .oh-km { font-size: 11px; color: #888; margin-top: 2px; }
+
+    /* ── Payouts ── */
+    .payout-box { background: #fff; border-radius: 12px; border: 2px solid #f0f0f0; overflow: hidden; }
+    .pb-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f8d000; }
+    .pb-header h3 { font-size: 14px; font-weight: 800; }
+    .pb-header a { font-size: 12px; color: #ca8a04; text-decoration: none; font-weight: 600; }
+    .payout-item { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .payout-item:last-child { border-bottom: none; }
+    .pi-info .pit-title { font-weight: 700; }
+    .pi-info .pit-date { font-size: 11px; color: #888; margin-top: 2px; }
+    .pi-amount { font-weight: 700; font-size: 14px; }
+    .pi-amount.credit { color: #16a34a; }
+    .pi-amount.debit { color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-box">⚡</div>
+      <div>
+        <div class="logo-name">blinkit</div>
+        <div class="logo-tag">Delivery Partner</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-badge"><div class="status-dot"></div> Online</div>
+    </div>
+  </div>
+
+  <!-- Rider Card -->
+  <div class="rider-card">
+    <div class="rider-avatar">SK</div>
+    <div class="rider-info">
+      <div class="ri-name" id="partner-name">Sanjay Kumar</div>
+      <div class="ri-meta" id="partner-meta">ID: BLK-DL-224819 · Delhi · E-Bike</div>
+    </div>
+    <div class="gold-badge">
+      <div class="gb-val" id="partner-rating">4.89</div>
+      <div class="gb-label">⭐ Rating</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab">Home</div>
+    <div class="tab active">Earnings</div>
+    <div class="tab">Orders</div>
+    <div class="tab">Profile</div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Hero -->
+    <div class="hero-banner">
+      <div class="hb-label">This Week's Earnings</div>
+      <div class="hb-amount">
+        <span class="rupee">₹</span><span class="earnings-weekly" id="earnings-weekly" data-amount="5960">5,960</span>
+      </div>
+      <div class="hb-sub">Apr 07 – Apr 10, 2026 · 74 deliveries</div>
+      <div class="hb-row">
+        <div class="hb-stat">
+          <div class="hbs-label">Today</div>
+          <div class="hbs-val">₹<span class="earnings-daily" id="earnings-today" data-amount="1520">1,520</span></div>
+        </div>
+        <div class="hb-stat">
+          <div class="hbs-label">This Month</div>
+          <div class="hbs-val">₹<span class="earnings-monthly" id="earnings-monthly" data-amount="22400">22,400</span></div>
+        </div>
+        <div class="hb-stat">
+          <div class="hbs-label">All Time</div>
+          <div class="hbs-val">₹<span class="earnings-total" id="earnings-total" data-amount="168000">1.68L</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Info -->
+    <div class="quick-info">
+      <div class="qi-card highlight">
+        <div class="qi-icon">🛵</div>
+        <div class="qi-label">Deliveries Today</div>
+        <div class="qi-value" id="deliveries-today">22</div>
+        <div class="qi-sub positive">↑ +5 vs yesterday</div>
+      </div>
+      <div class="qi-card">
+        <div class="qi-icon">⏱️</div>
+        <div class="qi-label">Avg Time</div>
+        <div class="qi-value" id="avg-time">10 min</div>
+        <div class="qi-sub positive">Fastest this week</div>
+      </div>
+      <div class="qi-card">
+        <div class="qi-icon">🎯</div>
+        <div class="qi-label">Acceptance</div>
+        <div class="qi-value" id="acceptance-rate">94%</div>
+        <div class="qi-sub positive">Super reliable</div>
+      </div>
+      <div class="qi-card">
+        <div class="qi-icon">💰</div>
+        <div class="qi-label">Avg / Order</div>
+        <div class="qi-value" id="avg-per-order">₹80</div>
+        <div class="qi-sub">This week</div>
+      </div>
+    </div>
+
+    <!-- Today's Breakdown -->
+    <div class="section-label">Today's Breakdown</div>
+    <div class="breakdown-list">
+      <div class="breakdown-row">
+        <span class="bdr-label">Base Delivery Pay</span>
+        <span class="bdr-val yellow" id="base-pay" data-amount="1020">₹ 1,020</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="bdr-label">Rush Hour Incentive</span>
+        <span class="bdr-val green" id="rush-incentive" data-amount="250">₹ 250</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="bdr-label">Order Surge Bonus</span>
+        <span class="bdr-val green" id="surge-bonus" data-amount="150">₹ 150</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="bdr-label">Tip from Customer</span>
+        <span class="bdr-val green" id="tips" data-amount="100">₹ 100</span>
+      </div>
+      <div class="breakdown-row total">
+        <span class="bdr-label">Total Today</span>
+        <span class="bdr-val" id="total-today" data-amount="1520">₹ 1,520</span>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="section-label">Recent Deliveries</div>
+    <div class="order-history" id="order-history">
+
+      <div class="oh-item" data-order-id="BLK-7741920">
+        <div class="oh-icon">🥦</div>
+        <div class="oh-info">
+          <div class="oh-title">Vegetables & Fruits</div>
+          <div class="oh-meta txn-date">Today, 9:44 PM · 1.6 km</div>
+          <div class="oh-tag">⚡ Rush Hour</div>
+        </div>
+        <div class="oh-right">
+          <div class="oh-amount">₹<span class="txn-value" data-amount="98">98</span></div>
+          <div class="oh-km">8 min</div>
+        </div>
+      </div>
+
+      <div class="oh-item" data-order-id="BLK-7741680">
+        <div class="oh-icon">🧴</div>
+        <div class="oh-info">
+          <div class="oh-title">Beauty & Pharma</div>
+          <div class="oh-meta txn-date">Today, 8:02 PM · 2.1 km</div>
+        </div>
+        <div class="oh-right">
+          <div class="oh-amount">₹<span class="txn-value" data-amount="75">75</span></div>
+          <div class="oh-km">11 min</div>
+        </div>
+      </div>
+
+      <div class="oh-item" data-order-id="BLK-7741200">
+        <div class="oh-icon">🥤</div>
+        <div class="oh-info">
+          <div class="oh-title">Beverages & Snacks</div>
+          <div class="oh-meta txn-date">Today, 1:33 PM · 2.5 km</div>
+          <div class="oh-tag">💰 Tip +₹50</div>
+        </div>
+        <div class="oh-right">
+          <div class="oh-amount">₹<span class="txn-value" data-amount="118">118</span></div>
+          <div class="oh-km">13 min</div>
+        </div>
+      </div>
+
+      <div class="oh-item" data-order-id="BLK-7740780">
+        <div class="oh-icon">🍼</div>
+        <div class="oh-info">
+          <div class="oh-title">Baby Products</div>
+          <div class="oh-meta txn-date">Yesterday, 11:15 PM · 1.9 km</div>
+          <div class="oh-tag">⚡ Rush Hour</div>
+        </div>
+        <div class="oh-right">
+          <div class="oh-amount">₹<span class="txn-value" data-amount="82">82</span></div>
+          <div class="oh-km">10 min</div>
+        </div>
+      </div>
+
+      <div class="oh-item" data-order-id="BLK-7740310">
+        <div class="oh-icon">🛁</div>
+        <div class="oh-info">
+          <div class="oh-title">Household Supplies</div>
+          <div class="oh-meta txn-date">Yesterday, 6:50 PM · 1.4 km</div>
+        </div>
+        <div class="oh-right">
+          <div class="oh-amount">₹<span class="txn-value" data-amount="62">62</span></div>
+          <div class="oh-km">9 min</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Payout History -->
+    <div class="payout-box">
+      <div class="pb-header">
+        <h3>Payout History</h3>
+        <a href="#">View All</a>
+      </div>
+      <div id="payout-list">
+
+        <div class="payout-item" data-payout-id="PAY-20260408">
+          <div class="pi-info">
+            <div class="pit-title">Weekly Credit – UPI (Paytm)</div>
+            <div class="pit-date txn-date">Apr 08, 2026</div>
+          </div>
+          <span class="pi-amount credit txn-value" data-amount="5960">+₹ 5,960</span>
+        </div>
+
+        <div class="payout-item" data-payout-id="PAY-20260401">
+          <div class="pi-info">
+            <div class="pit-title">Weekly Credit – UPI (Paytm)</div>
+            <div class="pit-date txn-date">Apr 01, 2026</div>
+          </div>
+          <span class="pi-amount credit txn-value" data-amount="5420">+₹ 5,420</span>
+        </div>
+
+        <div class="payout-item" data-payout-id="BONUS-20260330">
+          <div class="pi-info">
+            <div class="pit-title">Month-End Performance Bonus</div>
+            <div class="pit-date txn-date">Mar 30, 2026</div>
+          </div>
+          <span class="pi-amount credit txn-value" data-amount="750">+₹ 750</span>
+        </div>
+
+        <div class="payout-item" data-payout-id="PAY-20260325">
+          <div class="pi-info">
+            <div class="pit-title">Weekly Credit – UPI (Paytm)</div>
+            <div class="pit-date txn-date">Mar 25, 2026</div>
+          </div>
+          <span class="pi-amount credit txn-value" data-amount="5810">+₹ 5,810</span>
+        </div>
+
+        <div class="payout-item" data-payout-id="DED-20260320">
+          <div class="pi-info">
+            <div class="pit-title">Late Delivery Penalty</div>
+            <div class="pit-date txn-date">Mar 20, 2026</div>
+          </div>
+          <span class="pi-amount debit txn-value" data-amount="-80">-₹ 80</span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
